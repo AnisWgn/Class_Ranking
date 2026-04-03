@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Inscription | Pulse News{% endblock %}
+
+{% block body %}
+<div class="pn-page">
+    {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
+    {% include '_partials/flash_messages.html.twig' %}
+
+    <main id="main" class="pn-auth">
+        <div class="pn-container" style="padding-block: 3rem;">
+            <div class="pn-auth__card card-lift">
+                <h1 class="pn-auth__title">Inscription</h1>
+                <p class="pn-auth__lead">Créez un compte (rôle utilisateur par défaut).</p>
+
+                {{ form_errors(registrationForm) }}
+
+                {{ form_start(registrationForm, { attr: { class: 'pn-auth__form' } }) }}
+                    {{ form_row(registrationForm.email) }}
+                    {{ form_row(registrationForm.plainPassword.first) }}
+                    {{ form_row(registrationForm.plainPassword.second) }}
+                    <button class="pn-auth__submit" type="submit">Créer mon compte</button>
+                {{ form_end(registrationForm) }}
+
+                <p class="pn-auth__footer">
+                    Déjà inscrit ?
+                    <a href="{{ path('app_login') }}">Connexion</a>
+                    ·
+                    <a href="{{ path('app_home') }}">Accueil</a>
+                </p>
+            </div>
+        </div>
+    </main>
+
+    {% include '_partials/site_footer.html.twig' %}
+</div>
+{% endblock %}

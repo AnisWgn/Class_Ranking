@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ classmate.firstName }} {{ classmate.lastName }} | Pulse News{% endblock %}
+
+{% block body %}
+<div class="pn-page">
+    {% include '_partials/site_header.html.twig' with { variant: 'compact' } %}
+
+    <main id="main" class="pn-user-show">
+        <div class="pn-container" style="padding-block: 3rem;">
+            <article class="pn-user-show__card card-lift">
+                <div class="pn-user-show__rank" title="Rang au classement (score)">#{{ rank }}</div>
+                <img class="pn-user-show__avatar" src="https://i.pravatar.cc/150?u={{ classmate.id|url_encode }}" alt="" width="120" height="120" loading="eager">
+                <h1 class="pn-user-show__name">{{ classmate.firstName }} {{ classmate.lastName }}</h1>
+                <p class="pn-user-show__handle">
+                    {% set local = classmate.email ? classmate.email|split('@')|first : '' %}
+                    @{{ local ?: 'classmate' }}
+                </p>
+                <p class="pn-user-show__score"><span class="pn-user-show__score-value">{{ classmate.score }}</span> points</p>
+                {% if classmate.bio %}
+                    <p class="pn-user-show__bio">{{ classmate.bio }}</p>
+                {% endif %}
+            </article>
+        </div>
+    </main>
+</div>
+{% endblock %}

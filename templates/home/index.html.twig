@@ -1,0 +1,189 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/icons.html.twig' as icons %}
+
+{% block title %}Pulse News | Class Ranking{% endblock %}
+
+{% block body %}
+<div class="pn-page">
+    {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
+    {% include '_partials/flash_messages.html.twig' %}
+
+    <main id="main">
+        {# BreakingNewsHero #}
+        <section class="pn-hero">
+            <div class="pn-hero__bg" aria-hidden="true"></div>
+            <div class="pn-container">
+                <div class="pn-hero__grid">
+                    <div class="pn-hero__content">
+                        <div class="pn-hero__meta-row">
+                            <span class="pn-badge-breaking">
+                                <span class="pn-badge-breaking__live" aria-hidden="true">
+                                    <span class="pn-badge-breaking__ping"></span>
+                                    <span class="pn-badge-breaking__dot"></span>
+                                </span>
+                                BREAKING NEWS
+                            </span>
+                            <span class="pn-hero__time">À l’instant</span>
+                        </div>
+                        <h1 class="pn-hero__title">
+                            Sommet mondial&nbsp;: accord
+                            <span class="text-teal"> climat historique</span>
+                        </h1>
+                        <p class="pn-hero__lead">
+                            Les dirigeants de plus de 190 pays s’engagent sur des mesures sans précédent pour lutter contre le changement climatique, marquant un tournant pour les politiques environnementales internationales.
+                        </p>
+                        <button type="button" class="pn-btn-cta">
+                            Lire l’article
+                            {{ icons.svg_arrow_right() }}
+                        </button>
+                    </div>
+                    <div class="pn-hero__gallery">
+                        <div class="pn-hero__img-wrap pn-hero__img-wrap--top card-lift">
+                            <img src="{{ asset('images/news-hero-1.jpg') }}" alt="Gratte-ciel la nuit" width="600" height="800" loading="eager">
+                            <div class="pn-hero__img-overlay"></div>
+                        </div>
+                        <div class="pn-hero__img-wrap pn-hero__img-wrap--top card-lift">
+                            <img src="{{ asset('images/news-hero-2.jpg') }}" alt="Action sportive" width="400" height="300" loading="lazy">
+                            <div class="pn-hero__img-overlay"></div>
+                        </div>
+                        <div class="pn-hero__img-wrap pn-hero__img-wrap--bottom card-lift">
+                            <img src="{{ asset('images/news-hero-3.jpg') }}" alt="Innovation technologique" width="400" height="300" loading="lazy">
+                            <div class="pn-hero__img-overlay"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {# CommunityLeaderboard #}
+        <section class="pn-lb" aria-labelledby="lb-title">
+            <div class="pn-lb__shimmer" aria-hidden="true"></div>
+            <div class="pn-container" style="position:relative;">
+                <div class="pn-lb__head">
+                    <h2 class="pn-lb__title" id="lb-title">Top 50</h2>
+                </div>
+                <div class="pn-lb__list" id="pn-lb-list" data-initial-visible="{{ leaderboard_initial_visible }}">
+                    {% if leaderboard is empty %}
+                        <p class="pn-lb__empty">Aucun classmate en base pour l’instant. Ajoute des entrées pour voir le classement par score.</p>
+                    {% endif %}
+                    {% for user in leaderboard %}
+                        {% set row_class = user.rank == 1 ? 'pn-lb__row--gold' : (user.rank == 2 ? 'pn-lb__row--silver' : (user.rank == 3 ? 'pn-lb__row--bronze' : 'pn-lb__row--default')) %}
+                        {% set rank_class = user.rank == 1 ? 'pn-lb__rank--gold' : (user.rank == 2 ? 'pn-lb__rank--silver' : (user.rank == 3 ? 'pn-lb__rank--bronze' : 'pn-lb__rank--muted')) %}
+                        <div class="pn-lb__row card-lift {{ row_class }}{{ user.rank == 1 ? ' pn-lb__row--pulse' : '' }}{% if user.rank > leaderboard_initial_visible %} pn-lb__row--extra{% endif %} animate-slide-in" style="animation-delay: {{ (user.rank - 1) * 40 }}ms">
+                            <div class="pn-lb__rank {{ rank_class }}">{{ user.rank }}</div>
+                            <img class="pn-lb__avatar" src="{{ user.avatar }}" alt="" width="56" height="56" loading="lazy">
+                            <div class="pn-lb__user">
+                                <div class="pn-lb__name-row">
+                                    <h3 class="pn-lb__name">{{ user.name }}</h3>
+                                    {% if user.is_protagonist %}
+                                        <span class="pn-lb__badge pn-lb__badge--protagonist">Protagoniste actuel</span>
+                                    {% endif %}
+                                    {% if user.hot %}
+                                        <span class="pn-lb__badge pn-lb__badge--hot" title="A grimpé d’au moins 3 places">Hot</span>
+                                    {% endif %}
+                                    {% if user.rank == 1 %}
+                                        {{ icons.svg_trophy('pn-medal--gold') }}
+                                    {% elseif user.rank == 2 %}
+                                        {{ icons.svg_medal('pn-medal--silver') }}
+                                    {% elseif user.rank == 3 %}
+                                        {{ icons.svg_award('pn-medal--bronze') }}
+                                    {% endif %}
+                                </div>
+                                <p class="pn-lb__handle">{{ user.handle }}</p>
+                            </div>
+                            <div class="pn-lb__stats">
+                                {% include '_partials/lb_score.html.twig' %}
+                            </div>
+                            <div class="pn-lb__stat-mob">
+                                {% include '_partials/lb_score.html.twig' %}
+                            </div>
+                            <a href="{{ path('app_user_show', { id: user.id }) }}" class="pn-lb__go" aria-label="Voir le profil de {{ user.name|e('html_attr') }}">
+                                {{ icons.svg_arrow_right('pn-lb__go-icon') }}
+                            </a>
+                        </div>
+                    {% endfor %}
+                </div>
+                {% if leaderboard|length > leaderboard_initial_visible %}
+                    <div class="pn-lb__toggle-wrap">
+                        <button type="button" class="pn-btn-outline pn-lb__toggle" id="pn-lb-toggle" aria-expanded="false" aria-controls="pn-lb-list">
+                            Voir plus
+                        </button>
+                    </div>
+                    <script>
+                        (function () {
+                            const list = document.getElementById('pn-lb-list');
+                            const btn = document.getElementById('pn-lb-toggle');
+                            if (!list || !btn) return;
+                            btn.addEventListener('click', function () {
+                                const expanded = list.classList.toggle('pn-lb__list--expanded');
+                                btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                                btn.textContent = expanded ? 'Voir moins' : 'Voir plus';
+                            });
+                        })();
+                    </script>
+                {% endif %}
+            </div>
+        </section>
+
+        {# TrendingSection #}
+        <section class="pn-trend" aria-labelledby="trend-title">
+            <div class="pn-trend__bg" aria-hidden="true"></div>
+            <div class="pn-container" style="position:relative;">
+                <div class="pn-trend__head">
+                    <div>
+                        <div class="pn-lb__eyebrow pn-trend__eyebrow">
+                            {{ icons.svg_flame() }}
+                            <span class="text-gradient-primary">Trending News</span>
+                        </div>
+                        <h2 class="pn-trend__title" id="trend-title">Ce qui fait <span class="text-teal">l’actualité</span></h2>
+                        <p class="pn-trend__lead">Les articles les plus lus sur la plateforme en ce moment</p>
+                    </div>
+                    <button type="button" class="pn-btn-outline">
+                        Tout voir
+                        {{ icons.svg_arrow_right() }}
+                    </button>
+                </div>
+                <div class="pn-trend__grid">
+                    {% for article in [
+                        { id: 1, image: 'images/trending-1.jpg', title: 'Les géants de la tech annoncent une initiative commune sur la sécurité de l’IA', read: '4 min', rank: 1 },
+                        { id: 2, image: 'images/trending-2.jpg', title: 'Les ventes de véhicules électriques bondissent grâce à une nouvelle génération de batteries', read: '6 min', rank: 2 },
+                        { id: 3, image: 'images/trending-3.jpg', title: 'Les marchés mondiaux réagissent aux décisions des banques centrales', read: '5 min', rank: 3 },
+                    ] %}
+                        <article class="pn-trend__card animate-slide-in" style="animation-delay: {{ (article.id - 1) * 100 }}ms">
+                            <div class="pn-trend__media">
+                                <img src="{{ asset(article.image) }}" alt="" width="640" height="400" loading="lazy">
+                                <div class="pn-trend__media-overlay"></div>
+                                <div class="pn-trend__rank-badge">
+                                    {{ icons.svg_flame() }}
+                                    <span>#{{ article.rank }}</span>
+                                </div>
+                            </div>
+                            <div class="pn-trend__body">
+                                <h3 class="pn-trend__card-title">{{ article.title }}</h3>
+                                <div class="pn-trend__foot">
+                                    <span class="pn-trend__read">
+                                        {{ icons.svg_clock() }}
+                                        {{ article.read }}
+                                    </span>
+                                    <button type="button" class="pn-trend__read-more">
+                                        Lire
+                                        {{ icons.svg_arrow_right() }}
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+                <div class="pn-trend__mob-all">
+                    <button type="button" class="pn-btn-outline">
+                        Tout voir
+                        {{ icons.svg_arrow_right() }}
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    {% include '_partials/site_footer.html.twig' %}
+</div>
+{% endblock %}

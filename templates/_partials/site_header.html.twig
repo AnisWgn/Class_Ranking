@@ -1,0 +1,69 @@
+{% import '_partials/icons.html.twig' as icons %}
+{# @var variant 'full'|'compact' #}
+{% set variant = variant|default('full') %}
+<header class="pn-header">
+    <div class="pn-container">
+        <div class="pn-header__row">
+            <div class="pn-header__left">
+                <a href="{{ path('app_home') }}" class="pn-logo">
+                    <div class="pn-logo__mark animate-pulse-glow">
+                        <span>P</span>
+                    </div>
+                    <span class="pn-logo__word">Pul<span class="text-gradient-primary">se</span></span>
+                </a>
+                {% if variant == 'full' %}
+                    <nav class="pn-nav" aria-label="Navigation">
+                        {% for link in [
+                            { label: 'Accueil', href: path('app_home') },
+                            { label: 'Monde', href: '#' },
+                            { label: 'Politique', href: '#' },
+                            { label: 'Éco', href: '#' },
+                            { label: 'Tech', href: '#' },
+                            { label: 'Sports', href: '#' },
+                        ] %}
+                            <a href="{{ link.href }}" class="pn-nav__link">{{ link.label }}</a>
+                        {% endfor %}
+                    </nav>
+                {% endif %}
+            </div>
+            <div class="pn-header__actions">
+                {% if variant == 'full' %}
+                    <button type="button" class="pn-icon-btn" aria-label="Rechercher">
+                        {{ icons.svg_search() }}
+                        <span class="sr-only">Rechercher</span>
+                    </button>
+                    <button type="button" class="pn-icon-btn pn-icon-btn--notify" aria-label="Notifications">
+                        {{ icons.svg_bell() }}
+                        <span class="pn-icon-btn__dot" aria-hidden="true"></span>
+                        <span class="sr-only">Notifications</span>
+                    </button>
+                {% else %}
+                    <a href="{{ path('app_home') }}" class="pn-btn-outline pn-header__back-classement" style="text-decoration:none;display:inline-flex;align-items:center;gap:0.5rem;">
+                        {{ icons.svg_arrow_right('pn-user-show__back-icon') }}
+                        <span>Classement</span>
+                    </a>
+                {% endif %}
+
+                {% if app.user %}
+                    {% if is_granted('ROLE_SUPER_ADMIN') %}
+                        <span class="pn-header__role" title="Rôle">Super admin</span>
+                    {% elseif is_granted('ROLE_ADMIN') %}
+                        <span class="pn-header__role" title="Rôle">Admin</span>
+                    {% endif %}
+                    <span class="pn-header__user-email" title="{{ app.user.userIdentifier }}">{{ app.user.userIdentifier }}</span>
+                    <a href="{{ path('app_logout') }}" class="pn-btn-outline pn-header__auth-link">Déconnexion</a>
+                {% else %}
+                    <a href="{{ path('app_login') }}" class="pn-btn-outline pn-header__auth-link">Connexion</a>
+                    <a href="{{ path('app_register') }}" class="pn-btn-subscribe pn-header__auth-register">Inscription</a>
+                {% endif %}
+
+                {% if variant == 'full' %}
+                    <button type="button" class="pn-icon-btn pn-icon-btn--menu" aria-label="Menu">
+                        {{ icons.svg_menu() }}
+                        <span class="sr-only">Menu</span>
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</header>

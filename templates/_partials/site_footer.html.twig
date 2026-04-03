@@ -1,0 +1,44 @@
+{% import '_partials/icons.html.twig' as icons %}
+<footer class="pn-footer">
+    <div class="pn-footer__inner">
+        <div class="pn-footer__grid">
+            <div class="pn-footer__brand">
+                <a href="{{ path('app_home') }}" class="pn-footer__logo">
+                    <span class="pn-footer__logo-mark"><span>P</span></span>
+                    <span class="pn-footer__logo-text">Pulse</span>
+                </a>
+                <p class="pn-footer__desc">
+                    Actualités brèves et analyses approfondies. Restez informé avec un journalisme fiable.
+                </p>
+                <div class="pn-footer__social">
+                    <a href="#" aria-label="Twitter">{{ icons.svg_twitter() }}</a>
+                    <a href="#" aria-label="Facebook">{{ icons.svg_facebook() }}</a>
+                    <a href="#" aria-label="Instagram">{{ icons.svg_instagram() }}</a>
+                    <a href="#" aria-label="YouTube">{{ icons.svg_youtube() }}</a>
+                </div>
+            </div>
+            {% for section in [
+                { title: 'Rubriques', links: ['Monde', 'Politique', 'Économie', 'Technologie', 'Sports', 'Culture'] },
+                { title: 'Entreprise', links: ['À propos', 'Carrières', 'Presse', 'Publicité', 'Contact'] },
+                { title: 'Aide', links: ['Centre d’aide', 'CGU', 'Confidentialité', 'Accessibilité'] },
+            ] %}
+                <div class="pn-footer__col">
+                    <h3>{{ section.title }}</h3>
+                    <ul>
+                        {% for link in section.links %}
+                            <li><a href="#">{{ link }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="pn-footer__bar">
+            <p>&copy; {{ 'now'|date('Y') }} Pulse News — Class Ranking. Tous droits réservés.</p>
+            <div class="pn-footer__legal">
+                <a href="#">CGU</a>
+                <a href="#">Confidentialité</a>
+                <a href="#">Cookies</a>
+            </div>
+        </div>
+    </div>
+</footer>

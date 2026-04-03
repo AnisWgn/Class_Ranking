@@ -1,0 +1,23 @@
+The goal of this Symfony application is to create a high-impact, 
+visual news landing page that balances breaking content, community ranking, 
+and viral trends.
+
+1. The Core Objectives
+Breaking News Delivery: Instantly grab user attention with a "hero" section 
+featuring one major story, supported by a gallery of images.
+
+Gamified Community: Drive engagement through a live Leaderboard that ranks 
+users based on their scores or activity.
+
+Trend Discovery: Provide a "Trending News" footer that displays a grid of 
+bite-sized content with quick visual previews.
+
+2. The User Experience (The Front Page)
+The Hero Div (Top): Displays 1 Breaking News story. It is the most prominent 
+element, showing a Title, Description, and a multi-image slider/gallery.
+
+The Social Hub (Middle/Side): A Leaderboard listing top users, their avatars, 
+and their current standing.
+
+The Trending Grid (Bottom): A collection of Trending News divs. Each "card" 
+contains 1 or 2 photos and a short description to encourage clicking.

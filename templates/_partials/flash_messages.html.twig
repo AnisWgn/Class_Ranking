@@ -1,0 +1,10 @@
+{% set flashes = app.flashes %}
+{% if flashes is not empty %}
+    <div class="pn-container pn-flash-wrap" role="region" aria-label="Messages">
+        {% for label, messages in flashes %}
+            {% for message in messages %}
+                <p class="pn-flash pn-flash--{{ label }}" role="status">{{ message }}</p>
+            {% endfor %}
+        {% endfor %}
+    </div>
+{% endif %}

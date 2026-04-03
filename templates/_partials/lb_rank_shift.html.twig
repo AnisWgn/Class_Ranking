@@ -1,0 +1,22 @@
+{% import '_partials/icons.html.twig' as icons %}
+{% set rc = user.rank_change %}
+{% set shift_mod = rc > 0 ? 'up' : (rc < 0 ? 'down' : 'same') %}
+{% if rc == 0 %}
+    {% set shift_aria = 'Rang inchangé' %}
+{% elseif rc > 0 %}
+    {% set shift_aria = rc > 1 ? 'Gain de ' ~ rc ~ ' places' : 'Gain de ' ~ rc ~ ' place' %}
+{% else %}
+    {% set lost = -rc %}
+    {% set shift_aria = lost > 1 ? 'Perte de ' ~ lost ~ ' places' : 'Perte de ' ~ lost ~ ' place' %}
+{% endif %}
+<span class="pn-lb__shift pn-lb__shift--{{ shift_mod }}" title="Par rapport au dernier classement" aria-label="{{ shift_aria }}">
+    {% if rc > 0 %}
+        {{ icons.svg_trend_shift_up('pn-lb__shift-icon') }}
+        <span class="pn-lb__shift-num" aria-hidden="true">+{{ rc }}</span>
+    {% elseif rc < 0 %}
+        {{ icons.svg_trend_shift_down('pn-lb__shift-icon') }}
+        <span class="pn-lb__shift-num" aria-hidden="true">{{ rc }}</span>
+    {% else %}
+        <span class="pn-lb__shift-num pn-lb__shift-num--flat" aria-hidden="true">--</span>
+    {% endif %}
+</span>

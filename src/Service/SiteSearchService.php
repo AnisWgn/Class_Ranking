@@ -29,6 +29,7 @@ final class SiteSearchService
         private readonly LexiconEntryRepository $lexiconEntryRepository,
         private readonly ArticleRepository $articleRepository,
         private readonly UrlGeneratorInterface $urlGenerator,
+        private readonly AvatarUrlResolver $avatarUrlResolver,
     ) {
     }
 
@@ -80,7 +81,7 @@ final class SiteSearchService
             $out[] = [
                 'id' => $id,
                 'displayName' => $u->getDisplayName(),
-                'avatar' => 'https://i.pravatar.cc/150?u='.rawurlencode((string) $id),
+                'avatar' => $this->avatarUrlResolver->resolve($u),
                 'url' => $this->urlGenerator->generate('app_user_show', ['id' => $id]),
                 'rank' => $this->userRepository->computeLeaderboardRank($u),
             ];

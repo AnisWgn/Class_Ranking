@@ -15,6 +15,11 @@ final class BattleSessionManager
 {
     private const SESSION_KEY = 'pn_battle_v1';
 
+    public function __construct(
+        private readonly AvatarUrlResolver $avatarUrlResolver,
+    ) {
+    }
+
     public function ensureInitialized(SessionInterface $session, array $allPublicUserIds): void
     {
         $data = $session->get(self::SESSION_KEY);
@@ -242,7 +247,7 @@ final class BattleSessionManager
         return [
             'id' => $id,
             'displayName' => $user->getDisplayName(),
-            'avatar' => 'https://i.pravatar.cc/150?u='.rawurlencode((string) $id),
+            'avatar' => $this->avatarUrlResolver->resolve($user),
             'rank' => $userRepository->computeLeaderboardRank($user),
         ];
     }

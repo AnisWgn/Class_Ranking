@@ -114,6 +114,9 @@ final class UserCrudController extends AbstractCrudController
         yield DateField::new('birthDate', 'Date de naissance')->setRequired(false);
         yield TextField::new('gender', 'Genre');
         yield TextareaField::new('bio', 'Bio')->setNumOfRows(5);
+        yield TextField::new('imgProfil', 'Photo de profil (fichier)')
+            ->setHelp('Nom du fichier dans public/uploads/profiles/ (laisser vide pour l’avatar par défaut).')
+            ->setRequired(false);
         yield IntegerField::new('score', 'Score');
         yield IntegerField::new('previousRank', 'Rang précédent')
             ->setRequired(false)

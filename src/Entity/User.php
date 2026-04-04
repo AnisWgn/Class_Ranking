@@ -24,6 +24,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public const ROLE_SUPER_ADMIN = 'ROLE_SUPER_ADMIN';
 
+    /** Avatar affiché lorsqu’aucune photo personnalisée n’est enregistrée. */
+    public const DEFAULT_AVATAR_URL = 'https://avatars.githubusercontent.com/u/184126655?s=400&v=4';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -48,6 +51,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(type: Types::TEXT)]
     private string $bio = '';
+
+    /** Nom de fichier sous public/uploads/profiles/ (photo de profil). */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $imgProfil = null;
 
     #[ORM\Column]
     private int $score = 0;
@@ -181,6 +188,34 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->bio = $bio;
 
         return $this;
+    }
+
+    public function getImgProfil(): ?string
+    {
+        return $this->imgProfil;
+    }
+
+    public function setImgProfil(?string $imgProfil): static
+    {
+        if (null === $imgProfil || '' === trim($imgProfil)) {
+            $this->imgProfil = null;
+        } else {
+            $this->imgProfil = basename($imgProfil);
+        }
+
+        return $this;
+    }
+
+    /**
+     * URL distante par défaut ou chemin relatif pour asset() (uploads/profiles/…).
+     */
+    public function getAvatarPublicReference(): string
+    {
+        if (null !== $this->imgProfil && '' !== trim($this->imgProfil)) {
+            return 'uploads/profiles/'.$this->imgProfil;
+        }
+
+        return self::DEFAULT_AVATAR_URL;
     }
 
     public function getScore(): int

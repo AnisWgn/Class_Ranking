@@ -22,44 +22,75 @@
                 </p>
             </header>
 
-            <section class="pn-community__messages" aria-label="Messages du salon">
-                {% if messages is empty %}
-                    <p class="pn-community__empty">Aucun message encore. Sois le premier à écrire.</p>
-                {% else %}
-                    <ul class="pn-community__message-list">
-                        {% for m in messages %}
-                            <li class="pn-community__message">
-                                <div class="pn-community__message-head">
-                                    <span class="pn-community__message-author">{{ m.author.displayName }}</span>
-                                    <time class="pn-community__message-time" datetime="{{ m.createdAt|date('c') }}">{{ m.createdAt|date('d/m/Y H:i') }}</time>
-                                </div>
-                                <div class="pn-community__message-body">{{ m.body|e('html')|nl2br }}</div>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-            </section>
+            <div class="pn-community__chat-card" aria-label="Conversation">
+                <div
+                    id="community-chat-scroll"
+                    class="pn-community__chat-scroll"
+                    role="region"
+                    aria-label="Fil des messages"
+                >
+                    {% if messages is empty %}
+                        <p class="pn-community__empty pn-community__empty--chat">Aucun message encore. Sois le premier à écrire.</p>
+                    {% else %}
+                        {% set my_id = app.user ? app.user.id : null %}
+                        <ul class="pn-community__message-list pn-community__message-list--chat">
+                            {% for m in messages %}
+                                {% set is_mine = my_id is not null and m.author.id == my_id %}
+                                <li class="pn-community__message-row{% if is_mine %} pn-community__message-row--mine{% else %} pn-community__message-row--other{% endif %}">
+                                    <article class="pn-community__bubble" aria-label="Message de {{ m.author.displayName }}">
+                                        <div class="pn-community__bubble-meta">
+                                            {% if not is_mine %}
+                                                <span class="pn-community__bubble-author">{{ m.author.displayName }}</span>
+                                            {% else %}
+                                                <span class="pn-community__bubble-author pn-community__bubble-author--you">Toi</span>
+                                            {% endif %}
+                                            <time class="pn-community__bubble-time" datetime="{{ m.createdAt|date('c') }}">{{ m.createdAt|date('H:i') }}</time>
+                                        </div>
+                                        <div class="pn-community__bubble-body">{{ m.body|e('html')|nl2br }}</div>
+                                    </article>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
 
-            <section class="pn-community__compose" aria-labelledby="community-compose-heading">
-                <h2 class="sr-only" id="community-compose-heading">Écrire un message</h2>
-                <form method="post" action="{{ path('app_community_message', { id: room.id }) }}" class="pn-community__compose-form">
-                    <input type="hidden" name="_token" value="{{ csrf_token('community_post_message') }}">
-                    <label class="pn-community__label" for="community-message-body">Ton message</label>
-                    <textarea
-                        id="community-message-body"
-                        class="pn-community__textarea"
-                        name="body"
-                        required
-                        maxlength="5000"
-                        rows="4"
-                        placeholder="Écris ici…"
-                    ></textarea>
-                    <button type="submit" class="pn-community__btn-primary">Envoyer</button>
-                </form>
-            </section>
+                <section class="pn-community__compose pn-community__compose--dock" aria-labelledby="community-compose-heading">
+                    <h2 class="sr-only" id="community-compose-heading">Écrire un message</h2>
+                    <form method="post" action="{{ path('app_community_message', { id: room.id }) }}" class="pn-community__compose-form pn-community__compose-form--chat">
+                        <input type="hidden" name="_token" value="{{ csrf_token('community_post_message') }}">
+                        <label class="sr-only" for="community-message-body">Message</label>
+                        <div class="pn-community__compose-bar">
+                            <textarea
+                                id="community-message-body"
+                                class="pn-community__textarea pn-community__textarea--chat"
+                                name="body"
+                                required
+                                maxlength="5000"
+                                rows="2"
+                                placeholder="Écris un message…"
+                            ></textarea>
+                            <button type="submit" class="pn-community__btn-primary pn-community__btn-send" title="Envoyer">
+                                <span class="pn-community__btn-send-label">Envoyer</span>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </div>
         </div>
     </main>
 
     {% include '_partials/site_footer.html.twig' %}
 </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var el = document.getElementById('community-chat-scroll');
+        if (el) {
+            el.scrollTop = el.scrollHeight;
+        }
+    });
+    </script>
 {% endblock %}

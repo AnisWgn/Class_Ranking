@@ -123,7 +123,7 @@
                     {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('admin') }}" class="pn-btn-outline pn-header__auth-link" style="text-decoration:none;">Admin</a>
                     {% endif %}
-                    <span class="pn-header__user-email" title="{{ app.user.userIdentifier }}">{{ app.user.userIdentifier }}</span>
+                    <a href="{{ path('app_user_show', { id: app.user.id }) }}#parametres" class="pn-header__user-email pn-header__user-email--link" title="Mon compte">{{ app.user.userIdentifier }}</a>
                     <a href="{{ path('app_logout') }}" class="pn-btn-outline pn-header__auth-link">Déconnexion</a>
                 {% else %}
                     <a href="{{ path('app_login') }}" class="pn-btn-outline pn-header__auth-link">Connexion</a>

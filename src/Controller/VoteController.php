@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Entity\UserVote;
 use App\Repository\UserRepository;
 use App\Repository\UserVoteRepository;
+use App\Service\AvatarUrlResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,6 +28,7 @@ final class VoteController extends AbstractController
         private readonly UserRepository $userRepository,
         private readonly UserVoteRepository $userVoteRepository,
         private readonly EntityManagerInterface $entityManager,
+        private readonly AvatarUrlResolver $avatarUrlResolver,
     ) {
     }
 
@@ -77,7 +79,7 @@ final class VoteController extends AbstractController
             $rows[] = [
                 'id' => $id,
                 'displayName' => $u->getDisplayName(),
-                'avatar' => 'https://i.pravatar.cc/150?u='.rawurlencode((string) $id),
+                'avatar' => $this->avatarUrlResolver->resolve($u),
                 'rank' => $rankById[$id] ?? 0,
             ];
         }

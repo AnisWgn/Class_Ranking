@@ -1,0 +1,89 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/icons.html.twig' as icons %}
+{% import '_macros/site_media.html.twig' as site_media %}
+
+{% block title %}Actualités | Pulse News{% endblock %}
+
+{% block body %}
+<div class="pn-page">
+    {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
+    {% include '_partials/flash_messages.html.twig' %}
+
+    <main id="main" class="pn-articles-index">
+        <section class="pn-trend pn-trend--articles-index" aria-labelledby="articles-index-title">
+            <div class="pn-trend__bg" aria-hidden="true"></div>
+            <div class="pn-container" style="position:relative;">
+                <div class="pn-trend__head">
+                    <div>
+                        <h1 class="pn-trend__title pn-headline-blue-glow" id="articles-index-title">Actualités</h1>
+                        <p class="pn-trend__lead">
+                            {% if articles_sorted_by_views %}
+                                Classement par nombre de vues (cumul sur tous les jours), puis par date de publication.
+                            {% else %}
+                                Aucune vue enregistrée pour l’instant — affichage des derniers articles publiés.
+                            {% endif %}
+                        </p>
+                    </div>
+                    <a href="{{ path('app_home') }}#trend-title" class="pn-btn-outline">
+                        Retour à l’accueil
+                        {{ icons.svg_arrow_right() }}
+                    </a>
+                </div>
+
+                <div class="pn-trend__grid">
+                    {% for article in articles %}
+                        {% set href = path('app_article_show', { id: article.id }) %}
+                        {% set image = null %}
+                        {% for medium in article.media %}
+                            {% if image is null and medium.publicWebPath != '' %}
+                                {% set image = medium.publicWebPath %}
+                            {% endif %}
+                        {% endfor %}
+                        <article class="pn-trend__card">
+                            <div class="pn-trend__media">
+                                <a href="{{ href }}" class="pn-trend__media-link{% if not image %} pn-trend__media-link--fallback{% endif %}" tabindex="-1" aria-hidden="true">
+                                    {% if image %}
+                                        <img src="{{ site_media.href(image) }}" alt="" width="640" height="400" loading="{{ loop.first ? 'eager' : 'lazy' }}">
+                                    {% else %}
+                                        <span class="pn-trend__media-fallback">Pas d’image</span>
+                                    {% endif %}
+                                </a>
+                                <div class="pn-trend__media-overlay"></div>
+                            </div>
+                            <div class="pn-trend__body">
+                                <h2 class="pn-trend__card-title">
+                                    <a href="{{ href }}" class="pn-trend__card-title-link">{{ article.title }}</a>
+                                </h2>
+                                {% if article.description %}
+                                    {% set excerpt = article.description|striptags|replace({"\n": ' ', "\r": ''})|trim %}
+                                    {% if excerpt != '' %}
+                                        <p class="pn-articles-index__excerpt">{% if excerpt|length > 180 %}{{ excerpt|slice(0, 177) }}…{% else %}{{ excerpt }}{% endif %}</p>
+                                    {% endif %}
+                                {% endif %}
+                                <div class="pn-trend__foot">
+                                    <span class="pn-trend__read">
+                                        {% if article.createdAt %}
+                                            {{ icons.svg_clock() }}
+                                            {{ article.createdAt|date('d/m/Y H:i') }}
+                                            <span class="pn-articles-index__views-sep" aria-hidden="true">·</span>
+                                        {% endif %}
+                                        <span class="pn-articles-index__views-count">{{ article_view_counts[article.id]|default(0) }} vues</span>
+                                    </span>
+                                    <a href="{{ href }}" class="pn-trend__read-more">
+                                        Lire
+                                        {{ icons.svg_arrow_right() }}
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                    {% else %}
+                        <p class="pn-trend__empty">Aucun article pour le moment.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    </main>
+
+    {% include '_partials/site_footer.html.twig' %}
+</div>
+{% endblock %}

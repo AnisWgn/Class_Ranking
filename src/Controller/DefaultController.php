@@ -7,14 +7,22 @@ namespace App\Controller;
 use App\Entity\Article;
 use App\Entity\User;
 use App\Repository\ArticleDailyViewRepository;
+use App\Form\UserProfileFormType;
 use App\Repository\ArticleRepository;
 use App\Repository\LexiconEntryRepository;
 use App\Repository\UserRepository;
 use App\Repository\UserVoteRepository;
 use App\Repository\ScoringFactorRepository;
+use App\Service\AvatarUrlResolver;
+use App\Service\ProfileImageUploader;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class DefaultController extends AbstractController
@@ -30,6 +38,8 @@ final class DefaultController extends AbstractController
         private readonly ScoringFactorRepository $scoringFactorRepository,
         private readonly LexiconEntryRepository $lexiconEntryRepository,
         private readonly UserVoteRepository $userVoteRepository,
+        private readonly AvatarUrlResolver $avatarUrlResolver,
+        private readonly ProfileImageUploader $profileImageUploader,
     ) {
     }
 
@@ -81,12 +91,73 @@ final class DefaultController extends AbstractController
         ]);
     }
 
-    #[Route('/user/{id<\d+>}', name: 'app_user_show')]
-    public function userShow(int $id): Response
-    {
-        $profileUser = $this->userRepository->findPublicById($id);
-        if (null === $profileUser) {
+    #[Route('/user/{id<\d+>}', name: 'app_user_show', methods: ['GET', 'POST'])]
+    public function userShow(
+        int $id,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        UserPasswordHasherInterface $passwordHasher,
+        Security $security,
+    ): Response {
+        $currentUser = $this->getUser();
+        // Les super-admins sont exclus du « public » ; on charge quand même son propre compte pour le lien header / profil.
+        if ($currentUser instanceof User && $currentUser->getId() === $id) {
+            $profileUser = $this->userRepository->find($id);
+        } else {
+            $profileUser = $this->userRepository->findPublicById($id);
+        }
+
+        if (!$profileUser instanceof User) {
             throw $this->createNotFoundException();
+        }
+
+        $isOwnProfile = $currentUser instanceof User && $currentUser->getId() === $profileUser->getId();
+
+        $profileForm = null;
+        if ($isOwnProfile) {
+            $emailBefore = (string) $profileUser->getEmail();
+            $profileForm = $this->createForm(UserProfileFormType::class, $profileUser);
+            $profileForm->handleRequest($request);
+
+            if ($profileForm->isSubmitted() && $profileForm->isValid()) {
+                $uploaded = $profileForm->get('profileImageFile')->getData();
+                if ($uploaded instanceof UploadedFile) {
+                    $oldFile = $profileUser->getImgProfil();
+                    $uid = $profileUser->getId();
+                    if (null !== $uid) {
+                        $newName = $this->profileImageUploader->upload($uploaded, $uid);
+                        $profileUser->setImgProfil($newName);
+                        $this->profileImageUploader->deleteFile($oldFile);
+                    }
+                }
+
+                $firstPwd = $profileForm->get('plainPassword')->get('first')->getData();
+                $passwordValid = true;
+                if (\is_string($firstPwd) && $firstPwd !== '') {
+                    if (mb_strlen($firstPwd) < 8
+                        || !preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/', $firstPwd)) {
+                        $profileForm->get('plainPassword')->get('first')->addError(
+                            new FormError('Mot de passe : au moins 8 caractères, avec minuscule, majuscule, chiffre et caractère spécial.')
+                        );
+                        $passwordValid = false;
+                    } else {
+                        $profileUser->setPassword($passwordHasher->hashPassword($profileUser, $firstPwd));
+                    }
+                }
+
+                if ($passwordValid) {
+                    $entityManager->flush();
+                    if ((string) $profileUser->getEmail() !== $emailBefore) {
+                        $loginResponse = $security->login($profileUser, 'form_login', 'main');
+                        if ($loginResponse instanceof Response) {
+                            return $loginResponse;
+                        }
+                    }
+                    $this->addFlash('success', 'Profil mis à jour.');
+
+                    return $this->redirect($this->generateUrl('app_user_show', ['id' => $id]).'#parametres');
+                }
+            }
         }
 
         $rank = $this->userRepository->computeLeaderboardRank($profileUser);
@@ -105,6 +176,8 @@ final class DefaultController extends AbstractController
             'is_hot' => null !== $rankDelta && $rankDelta >= 3,
             'vote_up' => $voteTotals['positive'],
             'vote_down' => $voteTotals['negative'],
+            'is_own_profile' => $isOwnProfile,
+            'profile_form' => $profileForm,
         ]);
     }
 
@@ -142,7 +215,7 @@ final class DefaultController extends AbstractController
                 'rank' => $rank,
                 'name' => $u->getDisplayName(),
                 'handle' => $this->handleFromEmail($u->getEmail() ?? ''),
-                'avatar' => 'https://i.pravatar.cc/150?u='.rawurlencode((string) $id),
+                'avatar' => $this->avatarUrlResolver->resolve($u),
                 'score' => $u->getScore(),
                 'rank_change' => $rankChange,
                 'hot' => $rankChange >= 3,
@@ -219,7 +292,8 @@ final class DefaultController extends AbstractController
     }
 
     /**
-     * Top articles les plus vus aujourd’hui uniquement (pas de remplissage avec d’autres articles).
+     * Top articles les plus vus aujourd’hui ; si aucune vue enregistrée pour la journée,
+     * affichage des derniers articles publiés (hors breaking). Complète aussi si moins de $count entrées.
      * L’article breaking du hero est exclu.
      *
      * @return list<array{id: int|null, title: string, image: string|null, rank: int, read: string, url: string}>
@@ -242,6 +316,24 @@ final class DefaultController extends AbstractController
             $picked[] = $article;
             if (\count($picked) >= $count) {
                 break;
+            }
+        }
+
+        $excludeForFallback = null !== $breakingId ? [$breakingId] : [];
+        foreach ($picked as $a) {
+            $id = $a->getId();
+            if (null !== $id) {
+                $excludeForFallback[] = $id;
+            }
+        }
+        $excludeForFallback = array_values(array_unique(array_filter($excludeForFallback, static fn (int $id): bool => $id > 0)));
+
+        if (\count($picked) < $count) {
+            $more = $this->articleRepository->findLatestExcludingIds($excludeForFallback, $count - \count($picked));
+            foreach ($more as $article) {
+                if ($article instanceof Article) {
+                    $picked[] = $article;
+                }
             }
         }
 

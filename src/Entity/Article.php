@@ -43,6 +43,15 @@ class Article
         $this->media = new ArrayCollection();
     }
 
+    public function __toString(): string
+    {
+        if ($this->title !== null && $this->title !== '') {
+            return $this->title;
+        }
+
+        return $this->id !== null ? sprintf('Article #%d', $this->id) : 'Article';
+    }
+
     public function getId(): ?int
     {
         return $this->id;

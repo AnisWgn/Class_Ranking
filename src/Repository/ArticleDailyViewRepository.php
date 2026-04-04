@@ -32,6 +32,38 @@ class ArticleDailyViewRepository extends ServiceEntityRepository
     }
 
     /**
+     * Somme des vues sur tous les jours pour un article.
+     */
+    public function getTotalViewCountForArticle(Article $article): int
+    {
+        $result = $this->createQueryBuilder('v')
+            ->select('COALESCE(SUM(v.viewCount), 0)')
+            ->where('v.article = :a')
+            ->setParameter('a', $article)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $result;
+    }
+
+    /**
+     * @return array<int, int> article_id => total des vues (tous les jours)
+     */
+    public function getTotalViewCountsByArticleId(): array
+    {
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            'SELECT article_id, SUM(view_count) AS total FROM article_daily_view GROUP BY article_id'
+        );
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row['article_id']] = (int) $row['total'];
+        }
+
+        return $map;
+    }
+
+    /**
      * Articles les plus vus pour un jour donné (tri décroissant).
      *
      * @return list<Article>

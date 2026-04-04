@@ -12,6 +12,7 @@
             <p class="pn-article-show__meta">
                 <span class="pn-article-show__type">{{ article.type }}</span>
                 · {{ article.createdAt|date('d/m/Y H:i') }}
+                · <span class="pn-article-show__views">{{ article_total_views }} vue{% if article_total_views > 1 %}s{% endif %}</span>
             </p>
             <h1 class="pn-article-show__title">{{ article.title }}</h1>
             <div class="pn-article-show__body">

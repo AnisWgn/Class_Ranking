@@ -41,6 +41,47 @@ class ArticleRepository extends ServiceEntityRepository
     }
 
     /**
+     * Tous les articles, du plus récent au plus ancien (médias chargés en une requête).
+     *
+     * @return list<Article>
+     */
+    public function findAllOrderedByDateDesc(): array
+    {
+        return $this->createQueryBuilder('a')
+            ->leftJoin('a.media', 'm')->addSelect('m')
+            ->orderBy('a.createdAt', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Articles les plus récents, en excluant certains ids (médias chargés).
+     *
+     * @param list<int> $excludeIds
+     *
+     * @return list<Article>
+     */
+    public function findLatestExcludingIds(array $excludeIds, int $limit): array
+    {
+        $limit = max(1, $limit);
+        $excludeIds = array_values(array_unique(array_filter(
+            array_map(static fn (mixed $id): int => (int) $id, $excludeIds),
+            static fn (int $id): bool => $id > 0
+        )));
+
+        $qb = $this->createQueryBuilder('a')
+            ->leftJoin('a.media', 'm')->addSelect('m')
+            ->orderBy('a.createdAt', 'DESC')
+            ->setMaxResults($limit);
+
+        if ($excludeIds !== []) {
+            $qb->andWhere('a.id NOT IN (:ids)')->setParameter('ids', $excludeIds);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
      * Dernier article marqué breaking (un seul affiché à la une).
      */
     public function findCurrentBreaking(): ?Article

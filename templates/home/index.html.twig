@@ -205,10 +205,10 @@
                         <h2 class="pn-trend__title pn-headline-blue-glow" id="trend-title">Actualité</h2>
                         <p class="pn-trend__lead">Les 3 articles les plus vus aujourd’hui (classement remis à zéro chaque jour à minuit).</p>
                     </div>
-                    <button type="button" class="pn-btn-outline">
+                    <a href="{{ path('app_articles_index') }}" class="pn-btn-outline">
                         Tout voir
                         {{ icons.svg_arrow_right() }}
-                    </button>
+                    </a>
                 </div>
                 <div class="pn-trend__grid">
                     {% for article in trending_articles %}
@@ -247,10 +247,10 @@
                     {% endfor %}
                 </div>
                 <div class="pn-trend__mob-all">
-                    <button type="button" class="pn-btn-outline">
+                    <a href="{{ path('app_articles_index') }}" class="pn-btn-outline">
                         Tout voir
                         {{ icons.svg_arrow_right() }}
-                    </button>
+                    </a>
                 </div>
             </div>
         </section>

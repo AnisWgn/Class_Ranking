@@ -7,7 +7,7 @@
 {% set rank_badge_class = rank == 1 ? 'pn-user-show__rank-badge--gold' : (rank == 2 ? 'pn-user-show__rank-badge--silver' : (rank == 3 ? 'pn-user-show__rank-badge--bronze' : 'pn-user-show__rank-badge--muted')) %}
 
 {% block body %}
-<div class="pn-page pn-page--user-profile">
+<div class="pn-page">
     {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
     {% include '_partials/flash_messages.html.twig' %}
 
@@ -18,11 +18,31 @@
                 <span>Retour au classement</span>
             </a>
 
+            {% if is_own_profile and profile_form %}
+            <div class="pn-user-account">
+                <input type="radio" name="account_nav" id="account-nav-profile" class="sr-only pn-user-account__nav-input" checked>
+                <input type="radio" name="account_nav" id="account-nav-settings" class="sr-only pn-user-account__nav-input">
+                <div class="pn-user-account__layout">
+                    <nav class="pn-user-account__sidebar" role="tablist" aria-label="Sections du compte">
+                        <label for="account-nav-profile" class="pn-user-account__nav-btn" role="tab">
+                            {{ icons.svg_tab_overview('pn-user-account__nav-icon') }}
+                            <span class="pn-user-account__nav-text">Profil</span>
+                        </label>
+                        <label for="account-nav-settings" class="pn-user-account__nav-btn" role="tab">
+                            {{ icons.svg_settings('pn-user-account__nav-icon') }}
+                            <span class="pn-user-account__nav-text">Paramètres</span>
+                        </label>
+                    </nav>
+                    <div class="pn-user-account__main">
+                        <div class="pn-user-account__panel pn-user-account__panel--profile" id="compte-profil" role="tabpanel" aria-labelledby="account-nav-profile">
+            {% endif %}
+
             <header class="pn-user-show__hero">
+                {% set avatar_ref = profile_user.avatarPublicReference %}
                 <div class="pn-user-show__avatar-block">
                     <img
                         class="pn-user-show__avatar"
-                        src="https://i.pravatar.cc/150?u={{ profile_user.id|url_encode }}"
+                        src="{{ avatar_ref starts with 'http' ? avatar_ref : asset(avatar_ref) }}"
                         alt=""
                         width="140"
                         height="140"
@@ -173,9 +193,51 @@
                     </div>
                 </div>
             </section>
+
+            {% if is_own_profile and profile_form %}
+                        </div>
+                        <div class="pn-user-account__panel pn-user-account__panel--settings" id="parametres" role="tabpanel" aria-labelledby="account-nav-settings">
+                            <section class="pn-user-profile" aria-labelledby="profil-edit-title">
+                                <h2 id="profil-edit-title" class="pn-user-profile__title">Modifier mes informations</h2>
+                                {{ form_start(profile_form, { attr: { class: 'pn-user-profile__form', enctype: 'multipart/form-data' } }) }}
+                                    {{ form_errors(profile_form) }}
+                                    <div class="pn-user-profile__grid">
+                                        {{ form_row(profile_form.email) }}
+                                        {{ form_row(profile_form.firstName) }}
+                                        {{ form_row(profile_form.lastName) }}
+                                        {{ form_row(profile_form.birthDate) }}
+                                        {{ form_row(profile_form.gender) }}
+                                    </div>
+                                    {{ form_row(profile_form.bio) }}
+                                    {{ form_row(profile_form.profileImageFile) }}
+                                    <div class="pn-user-profile__password">
+                                        <p class="pn-user-profile__password-hint">Laisser les champs mot de passe vides pour ne pas le changer.</p>
+                                        {{ form_row(profile_form.plainPassword.first) }}
+                                        {{ form_row(profile_form.plainPassword.second) }}
+                                    </div>
+                                    <button type="submit" class="pn-user-profile__submit">Enregistrer</button>
+                                {{ form_end(profile_form) }}
+                            </section>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
         </div>
     </main>
 
     {% include '_partials/site_footer.html.twig' %}
 </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+    (function () {
+        if (location.hash === '#parametres') {
+            var el = document.getElementById('account-nav-settings');
+            if (el) el.checked = true;
+        }
+    })();
+    </script>
 {% endblock %}

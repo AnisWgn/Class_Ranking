@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ room.title }} — Communauté | Class Ranking{% endblock %}
+
+{% block body %}
+<div class="pn-page">
+    {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
+    {% include '_partials/flash_messages.html.twig' %}
+
+    <main id="main" class="pn-community pn-community--room">
+        <div class="pn-container pn-community__inner">
+            <nav class="pn-community__breadcrumb" aria-label="Fil d’Ariane">
+                <a href="{{ path('app_community') }}" class="pn-community__breadcrumb-link">Communauté</a>
+                <span class="pn-community__breadcrumb-sep" aria-hidden="true">/</span>
+                <span class="pn-community__breadcrumb-current">{{ room.title }}</span>
+            </nav>
+
+            <header class="pn-community__room-head">
+                <h1 class="pn-community__room-h1 pn-headline-blue-glow">{{ room.title }}</h1>
+                <p class="pn-community__room-sub">
+                    Créé par {{ room.createdBy.displayName }} — {{ room.createdAt|date('d/m/Y H:i') }}
+                </p>
+            </header>
+
+            <section class="pn-community__messages" aria-label="Messages du salon">
+                {% if messages is empty %}
+                    <p class="pn-community__empty">Aucun message encore. Sois le premier à écrire.</p>
+                {% else %}
+                    <ul class="pn-community__message-list">
+                        {% for m in messages %}
+                            <li class="pn-community__message">
+                                <div class="pn-community__message-head">
+                                    <span class="pn-community__message-author">{{ m.author.displayName }}</span>
+                                    <time class="pn-community__message-time" datetime="{{ m.createdAt|date('c') }}">{{ m.createdAt|date('d/m/Y H:i') }}</time>
+                                </div>
+                                <div class="pn-community__message-body">{{ m.body|e('html')|nl2br }}</div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+
+            <section class="pn-community__compose" aria-labelledby="community-compose-heading">
+                <h2 class="sr-only" id="community-compose-heading">Écrire un message</h2>
+                <form method="post" action="{{ path('app_community_message', { id: room.id }) }}" class="pn-community__compose-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('community_post_message') }}">
+                    <label class="pn-community__label" for="community-message-body">Ton message</label>
+                    <textarea
+                        id="community-message-body"
+                        class="pn-community__textarea"
+                        name="body"
+                        required
+                        maxlength="5000"
+                        rows="4"
+                        placeholder="Écris ici…"
+                    ></textarea>
+                    <button type="submit" class="pn-community__btn-primary">Envoyer</button>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    {% include '_partials/site_footer.html.twig' %}
+</div>
+{% endblock %}

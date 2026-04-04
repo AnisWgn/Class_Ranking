@@ -9,29 +9,128 @@
 
     <main id="main" class="pn-auth">
         <div class="pn-container" style="padding-block: 3rem;">
-            <div class="pn-auth__card card-lift">
-                <h1 class="pn-auth__title">Inscription</h1>
-                <p class="pn-auth__lead">Créez un compte (rôle utilisateur par défaut).</p>
+            <div class="pn-auth__register-wrap">
+                <div class="pn-auth__card">
+                    <h1 class="pn-auth__title">Inscription</h1>
+                    <p class="pn-auth__lead">Créez un compte (rôle utilisateur par défaut).</p>
 
-                {{ form_errors(registrationForm) }}
+                    {{ form_errors(registrationForm) }}
 
-                {{ form_start(registrationForm, { attr: { class: 'pn-auth__form' } }) }}
-                    {{ form_row(registrationForm.email) }}
-                    {{ form_row(registrationForm.plainPassword.first) }}
-                    {{ form_row(registrationForm.plainPassword.second) }}
-                    <button class="pn-auth__submit" type="submit">Créer mon compte</button>
-                {{ form_end(registrationForm) }}
+                    {{ form_start(registrationForm, { attr: { class: 'pn-auth__form' } }) }}
+                        {{ form_row(registrationForm.email) }}
+                        <div class="pn-auth__password-row">
+                            <div class="pn-auth__password-fields">
+                                {{ form_row(registrationForm.plainPassword.first) }}
+                                {{ form_row(registrationForm.plainPassword.second) }}
+                            </div>
+                            <aside
+                                class="pn-auth__pwd-panel"
+                                id="registration-pwd-panel"
+                                role="region"
+                                aria-label="Exigences du mot de passe"
+                                hidden
+                            >
+                                <p class="pn-auth__pwd-panel-title">Exigences</p>
+                                <ul class="pn-auth__pwd-rules" id="registration-pwd-rules">
+                                    <li data-rule="len"><span class="pn-auth__pwd-icon" aria-hidden="true"></span> Au moins 8 caractères</li>
+                                    <li data-rule="lower"><span class="pn-auth__pwd-icon" aria-hidden="true"></span> Une lettre minuscule</li>
+                                    <li data-rule="upper"><span class="pn-auth__pwd-icon" aria-hidden="true"></span> Une lettre majuscule</li>
+                                    <li data-rule="digit"><span class="pn-auth__pwd-icon" aria-hidden="true"></span> Un chiffre</li>
+                                    <li data-rule="special"><span class="pn-auth__pwd-icon" aria-hidden="true"></span> Un caractère spécial</li>
+                                </ul>
+                                <div class="pn-auth__pwd-meter-wrap">
+                                    <div class="pn-auth__pwd-meter-label">
+                                        <span>Sécurité</span>
+                                        <span class="pn-auth__pwd-meter-pct" id="registration-pwd-pct">0%</span>
+                                    </div>
+                                    <div class="pn-auth__pwd-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="registration-pwd-meter">
+                                        <div class="pn-auth__pwd-meter-bar" id="registration-pwd-meter-bar"></div>
+                                    </div>
+                                </div>
+                            </aside>
+                        </div>
+                        <button class="pn-auth__submit" type="submit">Créer mon compte</button>
+                    {{ form_end(registrationForm) }}
 
-                <p class="pn-auth__footer">
-                    Déjà inscrit ?
-                    <a href="{{ path('app_login') }}">Connexion</a>
-                    ·
-                    <a href="{{ path('app_home') }}">Accueil</a>
-                </p>
+                    <p class="pn-auth__footer">
+                        Déjà inscrit ?
+                        <a href="{{ path('app_login') }}">Connexion</a>
+                    </p>
+                </div>
             </div>
         </div>
     </main>
 
     {% include '_partials/site_footer.html.twig' %}
 </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        (function () {
+            var input = document.getElementById('registration_password_first');
+            var panel = document.getElementById('registration-pwd-panel');
+            var bar = document.getElementById('registration-pwd-meter-bar');
+            var meter = document.getElementById('registration-pwd-meter');
+            var pctEl = document.getElementById('registration-pwd-pct');
+            if (!input || !panel || !bar || !meter || !pctEl) return;
+
+            var rules = {
+                len: function (v) { return v.length >= 8; },
+                lower: function (v) { return /[a-z]/.test(v); },
+                upper: function (v) { return /[A-Z]/.test(v); },
+                digit: function (v) { return /\d/.test(v); },
+                special: function (v) { return /[^A-Za-z0-9]/.test(v); }
+            };
+
+            function update() {
+                var v = input.value;
+                var ok = 0;
+                var total = Object.keys(rules).length;
+                for (var key in rules) {
+                    if (!Object.prototype.hasOwnProperty.call(rules, key)) continue;
+                    var pass = rules[key](v);
+                    if (pass) ok++;
+                    var li = panel.querySelector('[data-rule="' + key + '"]');
+                    if (li) {
+                        li.classList.toggle('pn-auth__pwd-rules__item--ok', pass);
+                        li.classList.toggle('pn-auth__pwd-rules__item--fail', v.length > 0 && !pass);
+                    }
+                }
+                var pct = Math.round((ok / total) * 100);
+                bar.style.width = pct + '%';
+                meter.setAttribute('aria-valuenow', String(pct));
+                pctEl.textContent = pct + '%';
+                bar.classList.remove('pn-auth__pwd-meter-bar--low', 'pn-auth__pwd-meter-bar--mid', 'pn-auth__pwd-meter-bar--high');
+                if (pct < 40) bar.classList.add('pn-auth__pwd-meter-bar--low');
+                else if (pct < 100) bar.classList.add('pn-auth__pwd-meter-bar--mid');
+                else bar.classList.add('pn-auth__pwd-meter-bar--high');
+            }
+
+            function setVisible(show) {
+                panel.hidden = !show;
+            }
+
+            function syncVisibility() {
+                var focused = document.activeElement === input;
+                var hasText = input.value.length > 0;
+                setVisible(focused || hasText);
+            }
+
+            input.addEventListener('focus', function () {
+                setVisible(true);
+                update();
+            });
+            input.addEventListener('blur', function () {
+                syncVisibility();
+            });
+            input.addEventListener('input', function () {
+                syncVisibility();
+                update();
+            });
+            syncVisibility();
+            update();
+        })();
+    </script>
 {% endblock %}

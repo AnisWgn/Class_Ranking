@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Communauté | Class Ranking{% endblock %}
+
+{% block body %}
+<div class="pn-page">
+    {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
+    {% include '_partials/flash_messages.html.twig' %}
+
+    <main id="main" class="pn-community">
+        <div class="pn-container pn-community__inner">
+            <header class="pn-community__head">
+                <h1 class="pn-community__title pn-headline-blue-glow">Communauté</h1>
+            </header>
+
+            <section class="pn-community__create" aria-labelledby="community-create-heading">
+                <h2 class="pn-community__section-title" id="community-create-heading">Nouveau salon</h2>
+                <form method="post" action="{{ path('app_community_room_create') }}" class="pn-community__create-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('community_create_room') }}">
+                    <label class="pn-community__label" for="community-room-title">Titre du salon</label>
+                    <div class="pn-community__create-row">
+                        <input
+                            id="community-room-title"
+                            class="pn-community__input"
+                            type="text"
+                            name="title"
+                            required
+                            maxlength="200"
+                            placeholder="Ex. Annonces, Entraide classement…"
+                            autocomplete="off"
+                        >
+                        <button type="submit" class="pn-community__btn-primary">Créer le salon</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="pn-community__list-section" aria-labelledby="community-rooms-heading">
+                <h2 class="pn-community__section-title" id="community-rooms-heading">Salons</h2>
+                {% if rooms is empty %}
+                    <p class="pn-community__empty">Aucun salon pour l’instant. Crée-en un avec le formulaire ci-dessus.</p>
+                {% else %}
+                    <ul class="pn-community__room-list">
+                        {% for room in rooms %}
+                            <li class="pn-community__room-item">
+                                <a href="{{ path('app_community_room', { id: room.id }) }}" class="pn-community__room-link">
+                                    <span class="pn-community__room-title">{{ room.title }}</span>
+                                    <span class="pn-community__room-meta">
+                                        Créé par {{ room.createdBy.displayName }} — {{ room.createdAt|date('d/m/Y H:i') }}
+                                    </span>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+
+    {% include '_partials/site_footer.html.twig' %}
+</div>
+{% endblock %}

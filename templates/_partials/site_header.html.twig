@@ -5,33 +5,108 @@
     <div class="pn-container">
         <div class="pn-header__row">
             <div class="pn-header__left">
-                <a href="{{ path('app_home') }}" class="pn-logo">
-                    <div class="pn-logo__mark animate-pulse-glow">
-                        <span>P</span>
-                    </div>
-                    <span class="pn-logo__word">Pul<span class="text-gradient-primary">se</span></span>
-                </a>
                 {% if variant == 'full' %}
+                    {% set current_route = app.request.attributes.get('_route') %}
                     <nav class="pn-nav" aria-label="Navigation">
                         {% for link in [
-                            { label: 'Accueil', href: path('app_home') },
-                            { label: 'Monde', href: '#' },
-                            { label: 'Politique', href: '#' },
-                            { label: 'Éco', href: '#' },
-                            { label: 'Tech', href: '#' },
-                            { label: 'Sports', href: '#' },
+                            { label: 'Accueil', href: path('app_home'), route: 'app_home' },
+                            { label: 'Règle', href: path('app_rules'), route: 'app_rules' },
+                            { label: 'Lexique', href: path('app_lexicon'), route: 'app_lexicon' },
+                            { label: 'Vote', href: path('app_vote'), route: 'app_vote' },
+                            { label: 'Bataille', href: path('app_battle'), route: 'app_battle' },
+                            { label: 'Communauté', href: path('app_community'), route: 'app_community' },
                         ] %}
-                            <a href="{{ link.href }}" class="pn-nav__link">{{ link.label }}</a>
+                            {% set link_route = link.route ?? null %}
+                            {% set nav_active = link_route is not null and link_route == current_route %}
+                            <a
+                                href="{{ link.href }}"
+                                class="pn-nav__link{{ nav_active ? ' pn-nav__link--active' }}"
+                                {% if nav_active %}aria-current="page"{% endif %}
+                            >{{ link.label }}</a>
                         {% endfor %}
                     </nav>
                 {% endif %}
             </div>
             <div class="pn-header__actions">
                 {% if variant == 'full' %}
-                    <button type="button" class="pn-icon-btn" aria-label="Rechercher">
-                        {{ icons.svg_search() }}
-                        <span class="sr-only">Rechercher</span>
-                    </button>
+                    <div
+                        class="pn-header__search-wrap"
+                        data-pn-header-search
+                        data-search-api="{{ path('app_search_api') }}"
+                        data-search-page="{{ path('app_search') }}"
+                    >
+                        <button
+                            type="button"
+                            class="pn-icon-btn pn-header__search-toggle"
+                            aria-expanded="false"
+                            aria-controls="pn-header-search-panel"
+                            aria-label="Ouvrir la recherche"
+                        >
+                            {{ icons.svg_search() }}
+                            <span class="sr-only">Rechercher</span>
+                        </button>
+                        <div id="pn-header-search-panel" class="pn-header__search-dropdown" hidden>
+                            <form class="pn-header__search-form" method="get" action="{{ path('app_search') }}" role="search">
+                                <label class="sr-only" for="pn-header-search-q">Rechercher sur le site</label>
+                                <input
+                                    id="pn-header-search-q"
+                                    class="pn-header__search-input"
+                                    type="search"
+                                    name="q"
+                                    placeholder="Profils, lexique, articles…"
+                                    maxlength="120"
+                                    autocomplete="off"
+                                    value="{{ app.request.query.get('q')|default('') }}"
+                                >
+                                <button type="submit" class="pn-header__search-submit">OK</button>
+                            </form>
+                            <div id="pn-header-search-live" class="pn-header__search-live" hidden aria-live="polite"></div>
+                        </div>
+                    </div>
+                    <script>
+                    (function () {
+                        document.querySelectorAll('[data-pn-header-search]').forEach(function (wrap) {
+                            var btn = wrap.querySelector('.pn-header__search-toggle');
+                            var panel = wrap.querySelector('.pn-header__search-dropdown');
+                            var input = wrap.querySelector('.pn-header__search-input');
+                            if (!btn || !panel) return;
+
+                            function close() {
+                                panel.setAttribute('hidden', 'hidden');
+                                btn.setAttribute('aria-expanded', 'false');
+                            }
+                            function open() {
+                                panel.removeAttribute('hidden');
+                                btn.setAttribute('aria-expanded', 'true');
+                                if (input) {
+                                    input.focus();
+                                    try { input.select(); } catch (e) {}
+                                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                                }
+                            }
+                            function toggle() {
+                                if (panel.hasAttribute('hidden')) open();
+                                else close();
+                            }
+
+                            btn.addEventListener('click', function (e) {
+                                e.stopPropagation();
+                                toggle();
+                            });
+
+                            document.addEventListener('click', function (e) {
+                                if (!wrap.contains(e.target)) close();
+                            });
+
+                            document.addEventListener('keydown', function (e) {
+                                if (e.key === 'Escape' && !panel.hasAttribute('hidden')) {
+                                    close();
+                                    btn.focus();
+                                }
+                            });
+                        });
+                    })();
+                    </script>
                     <button type="button" class="pn-icon-btn pn-icon-btn--notify" aria-label="Notifications">
                         {{ icons.svg_bell() }}
                         <span class="pn-icon-btn__dot" aria-hidden="true"></span>
@@ -45,10 +120,8 @@
                 {% endif %}
 
                 {% if app.user %}
-                    {% if is_granted('ROLE_SUPER_ADMIN') %}
-                        <span class="pn-header__role" title="Rôle">Super admin</span>
-                    {% elseif is_granted('ROLE_ADMIN') %}
-                        <span class="pn-header__role" title="Rôle">Admin</span>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('admin') }}" class="pn-btn-outline pn-header__auth-link" style="text-decoration:none;">Admin</a>
                     {% endif %}
                     <span class="pn-header__user-email" title="{{ app.user.userIdentifier }}">{{ app.user.userIdentifier }}</span>
                     <a href="{{ path('app_logout') }}" class="pn-btn-outline pn-header__auth-link">Déconnexion</a>

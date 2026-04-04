@@ -1,0 +1,85 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Bataille | Class Ranking{% endblock %}
+
+{% block body %}
+<div class="pn-page">
+    {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
+    {% include '_partials/flash_messages.html.twig' %}
+
+    <main id="main" class="pn-battle">
+        <div class="pn-container pn-battle__inner">
+            <header class="pn-battle__head">
+                <h1 class="pn-battle__title pn-headline-blue-glow">Bataille</h1>
+            </header>
+
+            {% if battle_status == 'need_more_players' %}
+                <section class="pn-battle__panel pn-battle__panel--empty" aria-labelledby="battle-empty-heading">
+                    <h2 class="pn-battle__panel-title" id="battle-empty-heading">Pas assez de participants</h2>
+                    <p class="pn-battle__empty-text">
+                        Il faut au moins <strong>deux</strong> comptes publics (hors super admin) pour lancer une bataille. Ajoute des profils ou retire le statut super admin sur certains comptes.
+                    </p>
+                </section>
+            {% elseif battle_status == 'champion' %}
+                <section class="pn-battle__panel pn-battle__panel--champion" aria-labelledby="battle-champion-heading">
+                    <h2 class="sr-only" id="battle-champion-heading">Champion désigné</h2>
+                    {% if champion %}
+                        <div class="pn-battle__champion-card">
+                            <p class="pn-battle__champion-label">Champion</p>
+                            <img class="pn-battle__champion-avatar" src="{{ champion.avatar }}" alt="" width="120" height="120" loading="lazy">
+                            <p class="pn-battle__champion-name">{{ champion.displayName }}</p>
+                            <p class="pn-battle__champion-rank">Classement actuel : #{{ champion.rank }}</p>
+                            <a href="{{ path('app_user_show', { id: champion.id }) }}" class="pn-btn-outline pn-battle__champion-link">Voir le profil</a>
+                        </div>
+                    {% else %}
+                        <p class="pn-battle__empty-text">Le profil champion n’est plus disponible. Recommence une bataille.</p>
+                    {% endif %}
+                    <form method="post" action="{{ path('app_battle_restart') }}" class="pn-battle__restart-form">
+                        <input type="hidden" name="_token" value="{{ csrf_token('battle_restart') }}">
+                        <button type="submit" class="pn-btn-cta">Recommencer une bataille</button>
+                    </form>
+                </section>
+            {% elseif battle_status == 'fighting' %}
+                <section class="pn-battle__duel" aria-labelledby="battle-duel-heading">
+                    <h2 class="sr-only" id="battle-duel-heading">Duel en cours</h2>
+                    <p class="pn-battle__meta">
+                        Round <strong>{{ round }}</strong>
+                        — duel <strong>{{ duel_num }}</strong> / {{ duels_in_round }}
+                    </p>
+                    <div class="pn-battle__versus">
+                        <article class="pn-battle__fighter">
+                            <img class="pn-battle__fighter-avatar" src="{{ fighter_a.avatar }}" alt="" width="96" height="96" loading="lazy">
+                            <h3 class="pn-battle__fighter-name">{{ fighter_a.displayName }}</h3>
+                            <p class="pn-battle__fighter-rank">#{{ fighter_a.rank }}</p>
+                            <form method="post" action="{{ path('app_battle_vote') }}" class="pn-battle__pick-form">
+                                <input type="hidden" name="_token" value="{{ csrf_token('battle_vote') }}">
+                                <input type="hidden" name="winner_id" value="{{ fighter_a.id }}">
+                                <button type="submit" class="pn-battle__pick-btn pn-battle__pick-btn--a">Choisir</button>
+                            </form>
+                        </article>
+                        <div class="pn-battle__vs" aria-hidden="true">VS</div>
+                        <article class="pn-battle__fighter">
+                            <img class="pn-battle__fighter-avatar" src="{{ fighter_b.avatar }}" alt="" width="96" height="96" loading="lazy">
+                            <h3 class="pn-battle__fighter-name">{{ fighter_b.displayName }}</h3>
+                            <p class="pn-battle__fighter-rank">#{{ fighter_b.rank }}</p>
+                            <form method="post" action="{{ path('app_battle_vote') }}" class="pn-battle__pick-form">
+                                <input type="hidden" name="_token" value="{{ csrf_token('battle_vote') }}">
+                                <input type="hidden" name="winner_id" value="{{ fighter_b.id }}">
+                                <button type="submit" class="pn-battle__pick-btn pn-battle__pick-btn--b">Choisir</button>
+                            </form>
+                        </article>
+                    </div>
+                </section>
+                <section class="pn-battle__actions" aria-label="Recommencer">
+                    <form method="post" action="{{ path('app_battle_restart') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('battle_restart') }}">
+                        <button type="submit" class="pn-btn-outline pn-battle__restart-muted">Recommencer depuis le début</button>
+                    </form>
+                </section>
+            {% endif %}
+        </div>
+    </main>
+
+    {% include '_partials/site_footer.html.twig' %}
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+{% import '_macros/site_media.html.twig' as site_media %}
+
+{% block title %}{{ article.title }} | Pulse News{% endblock %}
+
+{% block body %}
+<div class="pn-page">
+    {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
+
+    <main id="main" class="pn-article-show">
+        <div class="pn-container" style="padding-block: 2rem 4rem; max-width: 48rem;">
+            <p class="pn-article-show__meta">
+                <span class="pn-article-show__type">{{ article.type }}</span>
+                · {{ article.createdAt|date('d/m/Y H:i') }}
+            </p>
+            <h1 class="pn-article-show__title">{{ article.title }}</h1>
+            <div class="pn-article-show__body">
+                {{ article.description|nl2br }}
+            </div>
+            {% if article.media|length > 0 %}
+                <div class="pn-article-show__media">
+                    {% for medium in article.media %}
+                        {% set media_src = medium.publicWebPath %}
+                        {% if media_src != '' %}
+                        <figure class="pn-article-show__figure">
+                            <img src="{{ site_media.href(media_src) }}" alt="" width="960" height="640" loading="lazy">
+                        </figure>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <p class="pn-article-show__back">
+                <a href="{{ path('app_home') }}" class="pn-btn-outline">← Retour à l’accueil</a>
+            </p>
+        </div>
+    </main>
+
+    {% include '_partials/site_footer.html.twig' %}
+</div>
+{% endblock %}

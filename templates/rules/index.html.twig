@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Règle du classement | Class Ranking{% endblock %}
+
+{% block body %}
+<div class="pn-page">
+    {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
+
+    <main id="main" class="pn-rules">
+        <div class="pn-container pn-rules__inner">
+            <header class="pn-rules__head">
+                <h1 class="pn-rules__title pn-headline-blue-glow">Comment fonctionne le classement&nbsp;?</h1>
+                <div class="pn-rules__intro-box">
+                    <p class="pn-rules__intro">
+                        Le <strong>Top&nbsp;50</strong> classe les <strong>comptes utilisateurs</strong> (hors super admin) selon un <strong>score total</strong> : plus le score est élevé, plus le rang est bon (1<sup>er</sup> = meilleur classement affiché).
+                        Chaque fiche peut inclure un <strong>rang précédent</strong> : l’accueil met en avant les plus fortes <strong>montées</strong> et <strong>baisses</strong> pour suivre l’évolution.
+                    </p>
+                    <p class="pn-rules__intro pn-rules__intro--muted">
+                        Les critères ci-dessous décrivent la grille utilisée pour raisonner sur la notation ; le détail du calcul peut être ajusté côté données (score saisi en base).
+                    </p>
+                </div>
+            </header>
+
+            <section class="pn-rules__section" aria-labelledby="rules-scoring-heading">
+                <h2 class="pn-rules__section-title" id="rules-scoring-heading">Facteurs de notation</h2>
+                <p class="pn-rules__section-lead">Les pondérations ci-dessous viennent de la base de données. Clique sur une ligne pour afficher le détail.</p>
+
+                <div class="pn-rules-acc">
+                    {% for factor in scoring_factors %}
+                        <details class="pn-rules-acc__item">
+                            <summary class="pn-rules-acc__summary">
+                                <span class="pn-rules-acc__summary-main">
+                                    <span class="pn-rules-acc__chevron" aria-hidden="true"></span>
+                                    <span class="pn-rules-acc__title">{{ factor.title }}</span>
+                                </span>
+                                <span class="pn-rules-acc__pct">{{ factor.weightPercent }}&nbsp;%</span>
+                            </summary>
+                            <div class="pn-rules-acc__body">
+                                <div class="pn-rules-acc__body-inner">
+                                    <p>{{ factor.description|nl2br }}</p>
+                                </div>
+                            </div>
+                        </details>
+                    {% else %}
+                        <p class="pn-rules__empty-factors">Aucun facteur de notation en base pour l’instant. Ajoute-les depuis l’administration (Facteurs de notation).</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </main>
+
+    {% include '_partials/site_footer.html.twig' %}
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{% if q|length >= 1 %}« {{ q }} » — Recherche{% else %}Recherche{% endif %} | Class Ranking{% endblock %}
+
+{% block body %}
+<div class="pn-page">
+    {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
+    {% include '_partials/flash_messages.html.twig' %}
+
+    <main id="main" class="pn-search-page">
+        <div class="pn-container pn-search-page__inner">
+            <header class="pn-search-page__head">
+                <h1 class="pn-search-page__title pn-headline-blue-glow">Recherche</h1>
+                <form class="pn-search-page__form" method="get" action="{{ path('app_search') }}" role="search" aria-label="Recherche sur le site">
+                    <label class="sr-only" for="pn-search-page-q">Terme à rechercher</label>
+                    <div class="pn-search-page__row">
+                        <input
+                            id="pn-search-page-q"
+                            class="pn-search-page__input"
+                            type="search"
+                            name="q"
+                            value="{{ q }}"
+                            placeholder="Prénom, terme du lexique, titre d’article…"
+                            autocomplete="off"
+                            maxlength="120"
+                        >
+                        <button type="submit" class="pn-search-page__submit">Rechercher</button>
+                    </div>
+                </form>
+            </header>
+
+            <div id="pn-search-live-root" data-search-api="{{ path('app_search_api') }}">
+                <div id="pn-search-live-inner">
+                    {% if q == '' %}
+                        <p class="pn-search-page__notice pn-search-page__notice--muted">Utilise le champ ci-dessus ou l’icône loupe dans l’en-tête.</p>
+                    {% else %}
+                        {% set total_hits = users|length + lexicon|length + articles|length %}
+                        {% if total_hits == 0 %}
+                            <p class="pn-search-page__notice" role="status">Aucun résultat pour «&nbsp;{{ q }}&nbsp;».</p>
+                        {% else %}
+                            <div class="pn-search-page__sections">
+                                {% if users is not empty %}
+                                    <section class="pn-search-page__section" aria-labelledby="search-users-heading">
+                                        <h2 class="pn-search-page__section-title" id="search-users-heading">Profils</h2>
+                                        <ul class="pn-search-page__list">
+                                            {% for row in users %}
+                                                <li class="pn-search-page__item">
+                                                    <a href="{{ row.url }}" class="pn-search-page__link pn-search-page__link--user">
+                                                        <img class="pn-search-page__avatar" src="{{ row.avatar }}" alt="" width="40" height="40" loading="lazy">
+                                                        <span class="pn-search-page__link-body">
+                                                            <span class="pn-search-page__link-title">{{ row.displayName }}</span>
+                                                            <span class="pn-search-page__link-meta">Classement #{{ row.rank }}</span>
+                                                        </span>
+                                                    </a>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </section>
+                                {% endif %}
+
+                                {% if lexicon is not empty %}
+                                    <section class="pn-search-page__section" aria-labelledby="search-lex-heading">
+                                        <h2 class="pn-search-page__section-title" id="search-lex-heading">Lexique</h2>
+                                        <ul class="pn-search-page__list">
+                                            {% for row in lexicon %}
+                                                <li class="pn-search-page__item">
+                                                    <a href="{{ row.url }}" class="pn-search-page__link">
+                                                        <span class="pn-search-page__link-body">
+                                                            <span class="pn-search-page__link-title">{{ row.title }}</span>
+                                                            {% if row.excerpt != '' %}
+                                                                <span class="pn-search-page__link-excerpt">{{ row.excerpt }}</span>
+                                                            {% endif %}
+                                                        </span>
+                                                    </a>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </section>
+                                {% endif %}
+
+                                {% if articles is not empty %}
+                                    <section class="pn-search-page__section" aria-labelledby="search-art-heading">
+                                        <h2 class="pn-search-page__section-title" id="search-art-heading">Articles</h2>
+                                        <ul class="pn-search-page__list">
+                                            {% for row in articles %}
+                                                <li class="pn-search-page__item">
+                                                    <a href="{{ row.url }}" class="pn-search-page__link">
+                                                        <span class="pn-search-page__link-body">
+                                                            <span class="pn-search-page__link-title">{{ row.title }}</span>
+                                                            {% if row.excerpt != '' %}
+                                                                <span class="pn-search-page__link-excerpt">{{ row.excerpt }}</span>
+                                                            {% endif %}
+                                                        </span>
+                                                    </a>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </section>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </main>
+
+    {% include '_partials/site_footer.html.twig' %}
+</div>
+{% endblock %}

@@ -14,6 +14,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
+#[ORM\Index(name: 'user_score_idx', columns: ['score'])]
 #[UniqueEntity(fields: ['email'], message: 'Un compte existe déjà avec cet e-mail.')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
@@ -33,6 +34,28 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Assert\Email]
     private ?string $email = null;
 
+    #[ORM\Column(length: 255)]
+    private string $firstName = '';
+
+    #[ORM\Column(length: 255)]
+    private string $lastName = '';
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $birthDate = null;
+
+    #[ORM\Column(length: 255)]
+    private string $gender = '';
+
+    #[ORM\Column(type: Types::TEXT)]
+    private string $bio = '';
+
+    #[ORM\Column]
+    private int $score = 0;
+
+    /** Rang au dernier point de comparaison (plus grand = plus bas). Null = pas d’historique. */
+    #[ORM\Column(nullable: true)]
+    private ?int $previousRank = null;
+
     /**
      * @var list<string>
      */
@@ -41,6 +64,22 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column]
     private ?string $password = null;
+
+    /**
+     * Dernier mot de passe saisi en clair dans l’admin, uniquement lorsqu’un super admin enregistre.
+     * Stockage sensible : à utiliser en connaissance de cause.
+     */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $passwordPlainSnapshot = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lastLoginAt = null;
+
+    #[ORM\Column(length: 45, nullable: true)]
+    private ?string $lastLoginIp = null;
+
+    /** Non persisté : saisie admin uniquement (hashé vers {@see $password}). */
+    private ?string $plainPassword = null;
 
     public function getId(): ?int
     {
@@ -64,6 +103,110 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return (string) $this->email;
     }
 
+    public function getFirstName(): string
+    {
+        return $this->firstName;
+    }
+
+    public function setFirstName(string $firstName): static
+    {
+        $this->firstName = $firstName;
+
+        return $this;
+    }
+
+    public function getLastName(): string
+    {
+        return $this->lastName;
+    }
+
+    public function setLastName(string $lastName): static
+    {
+        $this->lastName = $lastName;
+
+        return $this;
+    }
+
+    /**
+     * Nom affiché au classement : prénom + nom, sinon partie locale de l’e-mail.
+     */
+    public function getDisplayName(): string
+    {
+        $n = trim($this->firstName.' '.$this->lastName);
+        if ('' !== $n) {
+            return $n;
+        }
+
+        $email = (string) $this->email;
+        if ('' === $email) {
+            return 'Utilisateur';
+        }
+
+        $local = explode('@', $email, 2)[0];
+
+        return '' !== $local ? $local : 'Utilisateur';
+    }
+
+    public function getBirthDate(): ?\DateTimeImmutable
+    {
+        return $this->birthDate;
+    }
+
+    public function setBirthDate(?\DateTimeImmutable $birthDate): static
+    {
+        $this->birthDate = $birthDate;
+
+        return $this;
+    }
+
+    public function getGender(): string
+    {
+        return $this->gender;
+    }
+
+    public function setGender(string $gender): static
+    {
+        $this->gender = $gender;
+
+        return $this;
+    }
+
+    public function getBio(): string
+    {
+        return $this->bio;
+    }
+
+    public function setBio(string $bio): static
+    {
+        $this->bio = $bio;
+
+        return $this;
+    }
+
+    public function getScore(): int
+    {
+        return $this->score;
+    }
+
+    public function setScore(int $score): static
+    {
+        $this->score = $score;
+
+        return $this;
+    }
+
+    public function getPreviousRank(): ?int
+    {
+        return $this->previousRank;
+    }
+
+    public function setPreviousRank(?int $previousRank): static
+    {
+        $this->previousRank = $previousRank;
+
+        return $this;
+    }
+
     /**
      * @return list<string>
      */
@@ -85,6 +228,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    /**
+     * Rôles tels qu’en base (sans ajout automatique de ROLE_USER).
+     *
+     * @return list<string>
+     */
+    public function getStoredRoles(): array
+    {
+        return $this->roles;
+    }
+
+    public function hasStoredSuperAdminRole(): bool
+    {
+        return \in_array(self::ROLE_SUPER_ADMIN, $this->roles, true);
+    }
+
     public function getPassword(): ?string
     {
         return $this->password;
@@ -93,6 +251,54 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPassword(string $password): static
     {
         $this->password = $password;
+
+        return $this;
+    }
+
+    public function getPlainPassword(): ?string
+    {
+        return $this->plainPassword;
+    }
+
+    public function setPlainPassword(?string $plainPassword): static
+    {
+        $this->plainPassword = $plainPassword;
+
+        return $this;
+    }
+
+    public function getPasswordPlainSnapshot(): ?string
+    {
+        return $this->passwordPlainSnapshot;
+    }
+
+    public function setPasswordPlainSnapshot(?string $passwordPlainSnapshot): static
+    {
+        $this->passwordPlainSnapshot = $passwordPlainSnapshot;
+
+        return $this;
+    }
+
+    public function getLastLoginAt(): ?\DateTimeImmutable
+    {
+        return $this->lastLoginAt;
+    }
+
+    public function setLastLoginAt(?\DateTimeImmutable $lastLoginAt): static
+    {
+        $this->lastLoginAt = $lastLoginAt;
+
+        return $this;
+    }
+
+    public function getLastLoginIp(): ?string
+    {
+        return $this->lastLoginIp;
+    }
+
+    public function setLastLoginIp(?string $lastLoginIp): static
+    {
+        $this->lastLoginIp = $lastLoginIp;
 
         return $this;
     }

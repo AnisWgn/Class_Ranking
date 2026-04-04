@@ -1,44 +1,64 @@
 {% import '_partials/icons.html.twig' as icons %}
 <footer class="pn-footer">
-    <div class="pn-footer__inner">
+    <div class="pn-footer__accent" aria-hidden="true"></div>
+    <div class="pn-container pn-footer__inner">
         <div class="pn-footer__grid">
             <div class="pn-footer__brand">
                 <a href="{{ path('app_home') }}" class="pn-footer__logo">
-                    <span class="pn-footer__logo-mark"><span>P</span></span>
-                    <span class="pn-footer__logo-text">Pulse</span>
+                    <span class="pn-footer__logo-mark" aria-hidden="true"><span>CR</span></span>
+                    <span class="pn-footer__logo-text">Class Ranking</span>
                 </a>
-                <p class="pn-footer__desc">
-                    Actualités brèves et analyses approfondies. Restez informé avec un journalisme fiable.
+                <p class="pn-footer__tagline">
+                    Classement, votes et actu — même univers sombre, accents corail et teal.
                 </p>
-                <div class="pn-footer__social">
-                    <a href="#" aria-label="Twitter">{{ icons.svg_twitter() }}</a>
-                    <a href="#" aria-label="Facebook">{{ icons.svg_facebook() }}</a>
-                    <a href="#" aria-label="Instagram">{{ icons.svg_instagram() }}</a>
-                    <a href="#" aria-label="YouTube">{{ icons.svg_youtube() }}</a>
+                <div class="pn-footer__social" role="list">
+                    <a href="#" class="pn-footer__social-link" role="listitem" aria-label="Twitter (bientôt)">{{ icons.svg_twitter() }}</a>
+                    <a href="#" class="pn-footer__social-link" role="listitem" aria-label="Facebook (bientôt)">{{ icons.svg_facebook() }}</a>
+                    <a href="#" class="pn-footer__social-link" role="listitem" aria-label="Instagram (bientôt)">{{ icons.svg_instagram() }}</a>
+                    <a href="#" class="pn-footer__social-link" role="listitem" aria-label="YouTube (bientôt)">{{ icons.svg_youtube() }}</a>
                 </div>
             </div>
-            {% for section in [
-                { title: 'Rubriques', links: ['Monde', 'Politique', 'Économie', 'Technologie', 'Sports', 'Culture'] },
-                { title: 'Entreprise', links: ['À propos', 'Carrières', 'Presse', 'Publicité', 'Contact'] },
-                { title: 'Aide', links: ['Centre d’aide', 'CGU', 'Confidentialité', 'Accessibilité'] },
-            ] %}
-                <div class="pn-footer__col">
-                    <h3>{{ section.title }}</h3>
-                    <ul>
-                        {% for link in section.links %}
-                            <li><a href="#">{{ link }}</a></li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            {% endfor %}
+
+            <div class="pn-footer__col">
+                <h3 class="pn-footer__heading">Navigation</h3>
+                <ul class="pn-footer__list">
+                    <li><a href="{{ path('app_home') }}">Accueil</a></li>
+                    <li><a href="{{ path('app_rules') }}">Règles du classement</a></li>
+                    <li><a href="{{ path('app_lexicon') }}">Lexique</a></li>
+                    <li><a href="{{ path('app_vote') }}">Vote</a></li>
+                    <li><a href="{{ path('app_battle') }}">Bataille</a></li>
+                    <li><a href="{{ path('app_community') }}">Communauté</a></li>
+                </ul>
+            </div>
+
+            <div class="pn-footer__col">
+                <h3 class="pn-footer__heading">Outils</h3>
+                <ul class="pn-footer__list">
+                    <li><a href="{{ path('app_search') }}">Recherche</a></li>
+                    {% if app.user %}
+                        <li><a href="{{ path('app_logout') }}">Déconnexion</a></li>
+                    {% else %}
+                        <li><a href="{{ path('app_login') }}">Connexion</a></li>
+                        <li><a href="{{ path('app_register') }}">Inscription</a></li>
+                    {% endif %}
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <li><a href="{{ path('admin') }}">Administration</a></li>
+                    {% endif %}
+                </ul>
+            </div>
         </div>
+
         <div class="pn-footer__bar">
-            <p>&copy; {{ 'now'|date('Y') }} Pulse News — Class Ranking. Tous droits réservés.</p>
-            <div class="pn-footer__legal">
-                <a href="#">CGU</a>
+            <p class="pn-footer__copy">&copy; {{ 'now'|date('Y') }} <span class="pn-footer__copy-brand">Class Ranking</span> — Pulse News. Tous droits réservés.</p>
+            <nav class="pn-footer__legal" aria-label="Liens légaux et informations">
+                <a href="{{ path('app_rules') }}">Règles</a>
+                <span class="pn-footer__legal-dot" aria-hidden="true"></span>
+                <a href="#">Mentions légales</a>
+                <span class="pn-footer__legal-dot" aria-hidden="true"></span>
                 <a href="#">Confidentialité</a>
+                <span class="pn-footer__legal-dot" aria-hidden="true"></span>
                 <a href="#">Cookies</a>
-            </div>
+            </nav>
         </div>
     </div>
 </footer>

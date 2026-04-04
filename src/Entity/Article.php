@@ -11,6 +11,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: ArticleRepository::class)]
 class Article
 {
+    /** Article affiché en une « Breaking news » (un seul à la fois : le plus récent). */
+    public const TYPE_BREAKING = 'breaking';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -32,6 +35,7 @@ class Article
      * @var Collection<int, Media>
      */
     #[ORM\OneToMany(targetEntity: Media::class, mappedBy: 'article')]
+    #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $media;
 
     public function __construct()

@@ -1,0 +1,178 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/icons.html.twig' as icons %}
+
+{% block title %}Vote | Class Ranking{% endblock %}
+
+{% block body %}
+<div class="pn-page">
+    {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
+    {% include '_partials/flash_messages.html.twig' %}
+
+    <main id="main" class="pn-vote">
+        <div class="pn-container pn-vote__inner">
+            <header class="pn-vote__head">
+                <h1 class="pn-vote__title pn-headline-blue-glow">Vote</h1>
+            </header>
+
+            <section class="pn-vote__name-block" aria-labelledby="vote-name-label">
+                <label id="vote-name-label" class="pn-vote__name-label" for="vote-display-name">Ton nom ou pseudo (optionnel)</label>
+                <input
+                    id="vote-display-name"
+                    class="pn-vote__name-input"
+                    type="text"
+                    maxlength="80"
+                    autocomplete="nickname"
+                    placeholder="Laisser vide = Anonyme"
+                >
+            </section>
+
+            <section class="pn-vote__list-section" aria-labelledby="vote-list-heading">
+                <h2 class="sr-only" id="vote-list-heading">Profils et vote</h2>
+                <ul
+                    class="pn-vote__cards"
+                    {% if open_user_id > 0 %}data-open-user="{{ open_user_id }}"{% endif %}
+                >
+                    {% for row in vote_user_rows %}
+                        <li class="pn-vote__item" data-user-id="{{ row.id }}">
+                            <div class="pn-vote__item-top">
+                                <button
+                                    type="button"
+                                    class="pn-vote__card"
+                                    id="pn-vote-trigger-{{ row.id }}"
+                                    aria-expanded="false"
+                                    aria-controls="pn-vote-panel-{{ row.id }}"
+                                >
+                                    <img class="pn-vote__card-avatar" src="{{ row.avatar }}" alt="" width="48" height="48" loading="lazy">
+                                    <span class="pn-vote__card-text">
+                                        <span class="pn-vote__card-name">{{ row.displayName }}</span>
+                                        <span class="pn-vote__card-rank">Classement actuel : #{{ row.rank }}</span>
+                                    </span>
+                                    <span class="pn-vote__card-chevron" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                            <div class="pn-vote__panel" id="pn-vote-panel-{{ row.id }}" role="region" aria-labelledby="pn-vote-trigger-{{ row.id }}" hidden>
+                                <p class="pn-vote__panel-hint">Le nom ou pseudo utilisé est celui du champ en haut de page (vide = Anonyme).</p>
+                                <div class="pn-vote__panel-vote-row">
+                                    <form method="post" action="{{ path('app_vote') }}" class="js-vote-form">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('user_vote') }}">
+                                        <input type="hidden" name="user_id" value="{{ row.id }}">
+                                        <input type="hidden" name="positive" value="1">
+                                        <input type="hidden" name="voter_name" value="" class="js-vote-name-field" autocomplete="off">
+                                        <button type="submit" class="pn-vote__btn pn-vote__btn--yes" aria-label="Oui pour {{ row.displayName|e('html_attr') }}">Oui</button>
+                                    </form>
+                                    <form method="post" action="{{ path('app_vote') }}" class="js-vote-form">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('user_vote') }}">
+                                        <input type="hidden" name="user_id" value="{{ row.id }}">
+                                        <input type="hidden" name="positive" value="0">
+                                        <input type="hidden" name="voter_name" value="" class="js-vote-name-field" autocomplete="off">
+                                        <button type="submit" class="pn-vote__btn pn-vote__btn--no" aria-label="Non pour {{ row.displayName|e('html_attr') }}">Non</button>
+                                    </form>
+                                </div>
+                                <div class="pn-vote__panel-recent">
+                                    <h3 class="pn-vote__panel-recent-title">Derniers votes sur ce profil</h3>
+                                    <ul class="pn-vote__recent-list">
+                                        {% set target_votes = votes_for_target[row.id] ?? [] %}
+                                        {% for v in target_votes %}
+                                            <li class="pn-vote__recent-row">
+                                                <span class="pn-vote__recent-icon{% if v.positive %} pn-vote__recent-icon--up{% else %} pn-vote__recent-icon--down{% endif %}" aria-hidden="true">
+                                                    {% if v.positive %}
+                                                        {{ icons.svg_thumb_up('pn-vote__thumb-svg') }}
+                                                    {% else %}
+                                                        {{ icons.svg_thumb_down('pn-vote__thumb-svg') }}
+                                                    {% endif %}
+                                                </span>
+                                                <span class="pn-vote__recent-name">{{ v.voterDisplayName ? v.voterDisplayName : 'Anonyme' }}</span>
+                                                <time class="pn-vote__recent-date" datetime="{{ v.createdAt|date('c') }}">{{ v.createdAt|date('d/m/Y H:i') }}</time>
+                                            </li>
+                                        {% else %}
+                                            <li class="pn-vote__recent-empty" style="padding:0.75rem 0;text-align:left;">Aucun vote encore sur ce profil.</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+                        </li>
+                    {% else %}
+                        <li class="pn-vote__empty" style="border:1px solid var(--border);border-radius:var(--radius);">Aucun profil éligible au vote pour l’instant.</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </div>
+    </main>
+
+    {% include '_partials/site_footer.html.twig' %}
+</div>
+{% endblock %}
+
+{% block javascripts %}
+{{ parent() }}
+<script>
+/* Le bloc javascripts est dans <head> : attendre le DOM (sinon .pn-vote__cards est introuvable). */
+document.addEventListener('DOMContentLoaded', function () {
+  var list = document.querySelector('.pn-vote__cards');
+  if (!list) return;
+
+  var nameInput = document.getElementById('vote-display-name');
+  list.querySelectorAll('.js-vote-form').forEach(function (form) {
+    form.addEventListener('submit', function () {
+      var fields = form.querySelectorAll('.js-vote-name-field');
+      var val = nameInput && nameInput.value ? nameInput.value.trim().slice(0, 80) : '';
+      fields.forEach(function (f) { f.value = val; });
+    });
+  });
+
+  var items = list.querySelectorAll('.pn-vote__item[data-user-id]');
+
+  function setPanelHidden(panel, hidden) {
+    if (!panel) return;
+    if (hidden) {
+      panel.setAttribute('hidden', 'hidden');
+    } else {
+      panel.removeAttribute('hidden');
+    }
+  }
+
+  list.querySelectorAll('.pn-vote__card').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var item = btn.closest('.pn-vote__item');
+      if (!item) return;
+      var panel = item.querySelector('.pn-vote__panel');
+      var willOpen = !item.classList.contains('pn-vote__item--open');
+
+      items.forEach(function (other) {
+        var b = other.querySelector('.pn-vote__card');
+        var p = other.querySelector('.pn-vote__panel');
+        other.classList.remove('pn-vote__item--open');
+        setPanelHidden(p, true);
+        if (b) b.setAttribute('aria-expanded', 'false');
+      });
+
+      if (willOpen) {
+        item.classList.add('pn-vote__item--open');
+        setPanelHidden(panel, false);
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    });
+  });
+
+  var openId = list.getAttribute('data-open-user');
+  if (openId) {
+    var target = list.querySelector('.pn-vote__item[data-user-id="' + openId + '"]');
+    if (target) {
+      items.forEach(function (other) {
+        var p = other.querySelector('.pn-vote__panel');
+        var b = other.querySelector('.pn-vote__card');
+        other.classList.remove('pn-vote__item--open');
+        setPanelHidden(p, true);
+        if (b) b.setAttribute('aria-expanded', 'false');
+      });
+      target.classList.add('pn-vote__item--open');
+      var panel = target.querySelector('.pn-vote__panel');
+      var b = target.querySelector('.pn-vote__card');
+      setPanelHidden(panel, false);
+      if (b) b.setAttribute('aria-expanded', 'true');
+      target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+});
+</script>
+{% endblock %}

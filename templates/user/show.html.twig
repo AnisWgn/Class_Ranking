@@ -1,27 +1,181 @@
 {% extends 'base.html.twig' %}
+{% import '_partials/icons.html.twig' as icons %}
 
-{% block title %}{{ classmate.firstName }} {{ classmate.lastName }} | Pulse News{% endblock %}
+{% block title %}{{ profile_user.displayName }} | Class Ranking{% endblock %}
+
+{% set handle = profile_user.email ? profile_user.email|split('@')|first : 'user' %}
+{% set rank_badge_class = rank == 1 ? 'pn-user-show__rank-badge--gold' : (rank == 2 ? 'pn-user-show__rank-badge--silver' : (rank == 3 ? 'pn-user-show__rank-badge--bronze' : 'pn-user-show__rank-badge--muted')) %}
 
 {% block body %}
-<div class="pn-page">
-    {% include '_partials/site_header.html.twig' with { variant: 'compact' } %}
+<div class="pn-page pn-page--user-profile">
+    {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
+    {% include '_partials/flash_messages.html.twig' %}
 
     <main id="main" class="pn-user-show">
-        <div class="pn-container" style="padding-block: 3rem;">
-            <article class="pn-user-show__card card-lift">
-                <div class="pn-user-show__rank" title="Rang au classement (score)">#{{ rank }}</div>
-                <img class="pn-user-show__avatar" src="https://i.pravatar.cc/150?u={{ classmate.id|url_encode }}" alt="" width="120" height="120" loading="eager">
-                <h1 class="pn-user-show__name">{{ classmate.firstName }} {{ classmate.lastName }}</h1>
-                <p class="pn-user-show__handle">
-                    {% set local = classmate.email ? classmate.email|split('@')|first : '' %}
-                    @{{ local ?: 'classmate' }}
-                </p>
-                <p class="pn-user-show__score"><span class="pn-user-show__score-value">{{ classmate.score }}</span> points</p>
-                {% if classmate.bio %}
-                    <p class="pn-user-show__bio">{{ classmate.bio }}</p>
-                {% endif %}
-            </article>
+        <div class="pn-container pn-user-show__wrap">
+            <a href="{{ path('app_home') }}#lb-title" class="pn-user-show__back">
+                {{ icons.svg_arrow_right('pn-user-show__back-icon') }}
+                <span>Retour au classement</span>
+            </a>
+
+            <header class="pn-user-show__hero">
+                <div class="pn-user-show__avatar-block">
+                    <img
+                        class="pn-user-show__avatar"
+                        src="https://i.pravatar.cc/150?u={{ profile_user.id|url_encode }}"
+                        alt=""
+                        width="140"
+                        height="140"
+                        loading="eager"
+                    >
+                    <span class="pn-user-show__rank-badge {{ rank_badge_class }}" title="Rang au classement">#{{ rank }}</span>
+                </div>
+                <div class="pn-user-show__meta">
+                    <div class="pn-user-show__title-row">
+                        <h1 class="pn-user-show__name">{{ profile_user.displayName }}</h1>
+                        {% if is_protagonist %}
+                            <span class="pn-user-show__pill pn-user-show__pill--protagonist">Protagoniste actuel</span>
+                        {% endif %}
+                        {% if is_hot %}
+                            <span class="pn-user-show__pill pn-user-show__pill--hot" title="A grimpé d’au moins 3 places">Hot</span>
+                        {% endif %}
+                        {% if rank_delta is not null and rank_delta != 0 %}
+                            {% if rank_delta > 0 %}
+                                <span class="pn-user-show__trend pn-user-show__trend--up">
+                                    {{ icons.svg_trend_shift_up('pn-user-show__trend-icon') }}
+                                    +{{ rank_delta }}
+                                </span>
+                            {% else %}
+                                <span class="pn-user-show__trend pn-user-show__trend--down">
+                                    {{ icons.svg_trend_shift_down('pn-user-show__trend-icon') }}
+                                    {{ rank_delta }}
+                                </span>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    <p class="pn-user-show__tagline">@{{ handle }}</p>
+                    <div class="pn-user-show__score-chip">
+                        <span class="pn-user-show__score-label">Score</span>
+                        <span class="pn-user-show__score-num">{{ profile_user.score }}</span>
+                        <span class="pn-user-show__score-unit" aria-hidden="true">pts</span>
+                    </div>
+                </div>
+            </header>
+
+            <section class="pn-user-show__tabs" aria-label="Contenu du profil">
+                <input type="radio" name="user_profile_tab" id="user-tab-overview" class="sr-only pn-user-show__tab-input" checked>
+                <input type="radio" name="user_profile_tab" id="user-tab-history" class="sr-only pn-user-show__tab-input">
+                <input type="radio" name="user_profile_tab" id="user-tab-community" class="sr-only pn-user-show__tab-input">
+
+                <div class="pn-user-show__tab-labels" role="tablist">
+                    <label for="user-tab-overview" class="pn-user-show__tab-label" role="tab">
+                        {{ icons.svg_tab_overview('pn-user-show__tab-icon') }}
+                        Biographie
+                    </label>
+                    <label for="user-tab-history" class="pn-user-show__tab-label" role="tab">
+                        {{ icons.svg_tab_history('pn-user-show__tab-icon') }}
+                        Historique du rang
+                    </label>
+                    <label for="user-tab-community" class="pn-user-show__tab-label" role="tab">
+                        {{ icons.svg_thumb_up('pn-user-show__tab-icon') }}
+                        Vote
+                    </label>
+                </div>
+
+                <div class="pn-user-show__panel pn-user-show__panel--overview" id="user-panel-overview" role="tabpanel">
+                    <article class="pn-user-show__block">
+                        <h2 class="pn-user-show__block-title">Biographie</h2>
+                        {% if profile_user.bio %}
+                            <div class="pn-user-show__block-body">{{ profile_user.bio|nl2br }}</div>
+                        {% else %}
+                            <p class="pn-user-show__block-muted">Aucune bio renseignée pour l’instant.</p>
+                        {% endif %}
+                    </article>
+                </div>
+
+                <div class="pn-user-show__panel pn-user-show__panel--history" id="user-panel-history" role="tabpanel">
+                    <article class="pn-user-show__block">
+                        <h2 class="pn-user-show__block-title">Historique du rang</h2>
+                        <ul class="pn-user-show__stats-list">
+                            <li><span>Rang actuel</span><strong>#{{ rank }}</strong></li>
+                            <li>
+                                <span>Dernier rang enregistré</span>
+                                <strong>{% if profile_user.previousRank is not null %}#{{ profile_user.previousRank }}{% else %}—{% endif %}</strong>
+                            </li>
+                            <li>
+                                <span>Écart</span>
+                                <strong>
+                                    {% if rank_delta is null %}—{% elseif rank_delta > 0 %}+{{ rank_delta }}{% elseif rank_delta < 0 %}{{ rank_delta }}{% else %}0{% endif %}
+                                </strong>
+                            </li>
+                        </ul>
+                        <p class="pn-user-show__block-muted pn-user-show__block-footnote">
+                            Les données viennent du champ « rang précédent » mis à jour côté administration. Ce n’est pas un historique jour par jour.
+                        </p>
+                    </article>
+                </div>
+
+                <div class="pn-user-show__panel pn-user-show__panel--community" id="profil-vote" role="tabpanel">
+                    <div class="pn-user-vote">
+                        <div class="pn-user-vote__summary" aria-label="Totaux des votes sur ce profil">
+                            <div class="pn-user-vote__col pn-user-vote__col--up">
+                                <span class="pn-user-vote__icon" aria-hidden="true">{{ icons.svg_thumb_up('pn-user-vote__thumb') }}</span>
+                                <span class="pn-user-vote__count">{{ vote_up }}</span>
+                            </div>
+                            <div class="pn-user-vote__divider" aria-hidden="true"></div>
+                            <div class="pn-user-vote__col pn-user-vote__col--down">
+                                <span class="pn-user-vote__icon" aria-hidden="true">{{ icons.svg_thumb_down('pn-user-vote__thumb') }}</span>
+                                <span class="pn-user-vote__count">{{ vote_down }}</span>
+                            </div>
+                        </div>
+
+                        <div class="pn-user-vote__cast">
+                            <h2 class="pn-user-vote__cast-title">
+                                <span class="pn-user-vote__cast-bubble" aria-hidden="true">{{ icons.svg_tab_community('pn-user-vote__bubble-icon') }}</span>
+                                Donne ton avis
+                            </h2>
+                            <form method="post" action="{{ path('app_vote') }}" class="pn-user-vote__form">
+                                <input type="hidden" name="_token" value="{{ csrf_token('user_vote') }}">
+                                <input type="hidden" name="user_id" value="{{ profile_user.id }}">
+                                <input type="hidden" name="_return_to" value="profile">
+
+                                <div class="pn-user-vote__choices" role="group" aria-label="Type de vote">
+                                    <input type="radio" name="positive" value="1" id="profil-vote-up" class="sr-only pn-user-vote__radio" required>
+                                    <label for="profil-vote-up" class="pn-user-vote__choice pn-user-vote__choice--up">
+                                        {{ icons.svg_thumb_up('pn-user-vote__choice-icon') }}
+                                        <span>Étoile montante</span>
+                                    </label>
+                                    <input type="radio" name="positive" value="0" id="profil-vote-down" class="sr-only pn-user-vote__radio">
+                                    <label for="profil-vote-down" class="pn-user-vote__choice pn-user-vote__choice--down">
+                                        {{ icons.svg_thumb_down('pn-user-vote__choice-icon') }}
+                                        <span>Surestimé</span>
+                                    </label>
+                                </div>
+
+                                <label class="sr-only" for="profil-vote-name">Ton nom ou pseudo (optionnel)</label>
+                                <input
+                                    id="profil-vote-name"
+                                    class="pn-user-vote__name-input"
+                                    type="text"
+                                    name="voter_name"
+                                    maxlength="80"
+                                    autocomplete="nickname"
+                                    placeholder="Ton nom (optionnel)"
+                                >
+
+                                <button type="submit" class="pn-user-vote__submit">
+                                    {{ icons.svg_send('pn-user-vote__send-icon') }}
+                                    <span>Envoyer le vote</span>
+                                </button>
+                            </form>
+                            <p class="pn-user-vote__hint">Même règle que sur la page Vote : un nouveau choix sur ce profil dans les <strong>12 h</strong> remplace le précédent.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
     </main>
+
+    {% include '_partials/site_footer.html.twig' %}
 </div>
 {% endblock %}

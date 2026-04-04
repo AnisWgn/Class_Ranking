@@ -13,6 +13,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Regex;
 
 final class RegistrationFormType extends AbstractType
 {
@@ -29,7 +30,11 @@ final class RegistrationFormType extends AbstractType
                 'mapped' => false,
                 'first_options' => [
                     'label' => 'Mot de passe',
-                    'attr' => ['autocomplete' => 'new-password', 'class' => 'pn-auth__input'],
+                    'attr' => [
+                        'autocomplete' => 'new-password',
+                        'class' => 'pn-auth__input',
+                        'id' => 'registration_password_first',
+                    ],
                     'label_attr' => ['class' => 'pn-auth__label'],
                 ],
                 'second_options' => [
@@ -40,6 +45,10 @@ final class RegistrationFormType extends AbstractType
                 'constraints' => [
                     new NotBlank(message: 'Entrez un mot de passe.'),
                     new Length(min: 8, minMessage: 'Le mot de passe doit faire au moins {{ limit }} caractères.'),
+                    new Regex(
+                        pattern: '/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/',
+                        message: 'Le mot de passe doit inclure une minuscule, une majuscule, un chiffre et un caractère spécial.',
+                    ),
                 ],
             ]);
     }

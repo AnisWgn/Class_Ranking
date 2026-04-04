@@ -1,0 +1,91 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Lexique | Class Ranking{% endblock %}
+
+{% block body %}
+<div class="pn-page">
+    {% include '_partials/site_header.html.twig' with { variant: 'full' } %}
+
+    <main id="main" class="pn-rules">
+        <div class="pn-container pn-rules__inner">
+            <header class="pn-rules__head">
+                <h1 class="pn-rules__title pn-headline-blue-glow">Lexique</h1>
+            </header>
+
+            <div id="pn-lexicon-live-root" data-search-api="{{ path('app_search_api') }}">
+            <form class="pn-lexicon-search" method="get" action="{{ path('app_lexicon') }}" role="search" aria-label="Recherche dans le lexique">
+                <label class="pn-lexicon-search__label" for="lexicon-q">Rechercher</label>
+                <div class="pn-lexicon-search__row">
+                    <input
+                        id="lexicon-q"
+                        class="pn-lexicon-search__input"
+                        type="search"
+                        name="q"
+                        value="{{ lexicon_q }}"
+                        placeholder="Mot-clé, terme…"
+                        autocomplete="off"
+                        maxlength="200"
+                    >
+                    <button type="submit" class="pn-lexicon-search__submit">Rechercher</button>
+                </div>
+            </form>
+            <div id="pn-lexicon-live" class="pn-lexicon-live" aria-live="polite"></div>
+            </div>
+
+            <section class="pn-rules__section" aria-labelledby="lexicon-list-heading">
+                <h2 class="pn-rules__section-title" id="lexicon-list-heading">Entrées</h2>
+                <p class="pn-rules__section-lead">
+                    Jusqu’à {{ lexicon_per_page }} entrées par page. Clique sur une ligne pour afficher la définition.
+                </p>
+
+                <div class="pn-rules-acc">
+                    {% for entry in lexicon_entries %}
+                        <details class="pn-rules-acc__item" id="lexicon-entry-{{ entry.id }}">
+                            <summary class="pn-rules-acc__summary">
+                                <span class="pn-rules-acc__summary-main">
+                                    <span class="pn-rules-acc__chevron" aria-hidden="true"></span>
+                                    <span class="pn-rules-acc__title">{{ entry.title }}</span>
+                                </span>
+                            </summary>
+                            <div class="pn-rules-acc__body">
+                                <div class="pn-rules-acc__body-inner">
+                                    <p>{{ entry.definition|nl2br }}</p>
+                                </div>
+                            </div>
+                        </details>
+                    {% else %}
+                        <p class="pn-rules__empty-factors">
+                            {% if lexicon_q != '' %}
+                                Aucun résultat pour «&nbsp;{{ lexicon_q }}&nbsp;». Essaie un autre mot-clé.
+                            {% else %}
+                                Aucune entrée en base pour l’instant. Ajoute-les depuis l’administration (Lexique).
+                            {% endif %}
+                        </p>
+                    {% endfor %}
+                </div>
+
+                {% if lexicon_last_page > 1 %}
+                    <nav class="pn-lexicon-pager" aria-label="Pagination du lexique">
+                        {% set base_query = lexicon_q != '' ? { q: lexicon_q } : {} %}
+                        {% set prev_page = lexicon_page - 1 %}
+                        {% set next_page = lexicon_page + 1 %}
+                        <a
+                            class="pn-lexicon-pager__link{{ lexicon_page <= 1 ? ' pn-lexicon-pager__link--disabled' }}"
+                            href="{{ lexicon_page <= 1 ? '#' : path('app_lexicon', base_query|merge({ page: prev_page })) }}"
+                            {% if lexicon_page <= 1 %}aria-disabled="true" tabindex="-1"{% endif %}
+                        >Précédent</a>
+                        <span class="pn-lexicon-pager__status">Page {{ lexicon_page }} / {{ lexicon_last_page }}</span>
+                        <a
+                            class="pn-lexicon-pager__link{{ lexicon_page >= lexicon_last_page ? ' pn-lexicon-pager__link--disabled' }}"
+                            href="{{ lexicon_page >= lexicon_last_page ? '#' : path('app_lexicon', base_query|merge({ page: next_page })) }}"
+                            {% if lexicon_page >= lexicon_last_page %}aria-disabled="true" tabindex="-1"{% endif %}
+                        >Suivant</a>
+                    </nav>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+
+    {% include '_partials/site_footer.html.twig' %}
+</div>
+{% endblock %}

@@ -13,6 +13,7 @@
         {% endblock %}
 
         {% block javascripts %}
+            <script src="{{ asset('js/pn-live-search.js') }}" defer></script>
         {% endblock %}
 
         {% set frankenphpHotReload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}

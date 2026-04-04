@@ -1,0 +1,8 @@
+{# Chemin relatif (asset) ou URL absolue pour les médias article #}
+{% macro href(path) -%}
+{%- if path starts with 'http://' or path starts with 'https://' -%}
+{{- path -}}
+{%- else -%}
+{{- asset(path) -}}
+{%- endif -%}
+{%- endmacro %}
